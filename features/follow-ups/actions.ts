@@ -12,7 +12,7 @@ const commandSchema = z.object({
   actionId: z.string().uuid(),
   operationId: z.string().uuid(),
   version: z.coerce.number().int().positive(),
-  kind: z.enum(["assign", "complete", "book"]),
+  kind: z.enum(["assign", "complete", "book", "quote_sent", "quote_accepted"]),
 });
 const assignmentSchema = z.object({
   ownerId: z.string().uuid(),
@@ -37,12 +37,14 @@ export async function manageFollowUp(
   const input =
     kind === "assign"
       ? assignmentSchema.safeParse(values)
-      : kind === "complete"
+      : kind === "complete" || kind === "quote_accepted"
         ? completionSchema.safeParse(values)
-        : bookingSchema.safeParse({
-            ...values,
-            members: form.getAll("members"),
-          });
+        : kind === "quote_sent"
+          ? { success: true as const, data: {} }
+          : bookingSchema.safeParse({
+              ...values,
+              members: form.getAll("members"),
+            });
   if (!input.success)
     return {
       message: "Popunite obavezna polja i izaberite odgovornog člana tima.",

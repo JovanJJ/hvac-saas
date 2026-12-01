@@ -42,10 +42,11 @@ export function PhotoPanel({
     visibility: string;
     file: File;
   } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"upload" | "complete" | "remove" | null>(null);
+  const busy = pending !== null;
   const [message, setMessage] = useState("");
   async function save(form: FormData) {
-    setBusy(true);
+    setPending("upload");
     setMessage("");
     try {
       const file = reservation?.file ?? form.get("file");
@@ -100,11 +101,11 @@ export function PhotoPanel({
           : "Slanje nije potvrđeno. Pokušajte ponovo.",
       );
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
   async function finish(attachmentId: string, kind: "complete" | "remove") {
-    setBusy(true);
+    setPending(kind);
     setMessage("");
     try {
       const result = await command(kind, { visitId, attachmentId });
@@ -120,7 +121,7 @@ export function PhotoPanel({
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Pokušajte ponovo.");
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
   return (
@@ -213,8 +214,14 @@ export function PhotoPanel({
             <option value="internal">Interno</option>
           </select>
           <button type="submit" className="button primary" disabled={busy}>
-            {busy
-              ? "Slanje…"
+            {pending === "upload" && (
+              <span
+                aria-hidden="true"
+                className="size-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
+              />
+            )}
+            {pending === "upload"
+              ? "Slanje fotografije…"
               : reservation
                 ? "Ponovi slanje"
                 : "Dodaj fotografiju"}
@@ -231,11 +238,10 @@ export function PhotoPanel({
           )}
         </form>
       )}
-      {message && (
-        <p role="status" className="mt-4 font-semibold">
-          {message}
-        </p>
-      )}
+      <div role="status" className="font-semibold">
+        {pending === "upload" && <p className="mt-4">Fotografija se šalje i proverava. Sačekajte potvrdu.</p>}
+        {message && <p className="mt-4">{message}</p>}
+      </div>
     </section>
   );
 }

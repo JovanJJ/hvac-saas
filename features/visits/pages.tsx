@@ -241,7 +241,6 @@ export async function VisitWorkspace({
       )}
       {office && <OfficeSection id="review-decision" title="Odluka kancelarije" description={visit.status === "submitted" ? "Za dopunu navedite sistem i šta tehničar treba da proveri. Pre izdavanja otvorite pregled sadržaja za klijenta." : "Izdavanje je dostupno tek nakon predaje tehničara. Izdate revizije ostaju zaključane."}>
         {visit.status === "submitted" && <>
-          <Link className="button secondary" href={`/visits/${id}/preview`}>Proveri sadržaj izveštaja</Link>
           <div id="review-return"><TransitionForm key={`return:${visit.version}`} visit={visit} kind="return" operationId={randomUUID()} /></div>
           <IssueForm key={`issue:${visit.version}`} visitId={id} version={visit.version} operationId={randomUUID()} />
         </>}

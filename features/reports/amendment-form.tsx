@@ -95,7 +95,7 @@ export function AmendmentForm({
   };
   return (
     <details className="my-5" aria-label="Ispravka izveštaja">
-      <summary className="button">Ispravi izveštaj</summary>
+      <summary className="button secondary cursor-pointer">Ispravi izveštaj</summary>
       <p className="my-4">
         Ispravka izdaje novu reviziju. Prethodni PDF, linkovi i potvrde prijema
         ostaju vezani za prethodnu reviziju. Identitet lokacije/opreme i

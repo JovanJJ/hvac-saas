@@ -71,7 +71,7 @@ function WorkCard({ row }: { row: QueueRow }) {
       {maintenance && row.visitId && (
         <Link href={`/schedule/${row.visitId}`}>Raspored posete</Link>
       )}
-      {!maintenance && row.state === "open" && row.kind !== "quote" && !row.returnVisitId && (
+      {!maintenance && row.bookingState === "proposed" && (
         <p>
           <Link className="button secondary" href={`/office/actions/${row.id}`}>
             Zakaži povratnu posetu
@@ -102,18 +102,22 @@ export async function WorkQueues({ searchParams }: {
     <>
       <StaffPageHeading title="Sledeće radnje" description="Pratite ko preuzima sledeći korak i do kada. Pregled i izdavanje terenskog izveštaja ostaju u Kancelariji." />
       <nav aria-label="Pregledi obaveza" className="my-5 flex flex-wrap gap-3">
-        <Link
-          className={`button ${maintenance ? "secondary" : "primary"}`}
-          aria-current={!maintenance ? "page" : undefined}
-          href={queueLink(filters, { queue: "actions", state: "pending", page: 1 })}
-        >Radnje iz nalaza</Link>
-        <Link
-          className={`button ${maintenance ? "primary" : "secondary"}`}
-          aria-current={maintenance ? "page" : undefined}
-          href={queueLink(filters, {
+        {maintenance ? (
+          <Link className="button secondary" href={queueLink(filters, { queue: "actions", state: "pending", page: 1 })}>
+            Radnje iz nalaza
+          </Link>
+        ) : (
+          <span className="button primary" aria-current="page">Radnje iz nalaza</span>
+        )}
+        {maintenance ? (
+          <span className="button primary" aria-current="page">Održavanje iz planova</span>
+        ) : (
+          <Link className="button secondary" href={queueLink(filters, {
             queue: "maintenance", state: "pending", dependency: "all", booking: "all", page: 1,
-          })}
-        >Održavanje iz planova</Link>
+          })}>
+            Održavanje iz planova
+          </Link>
+        )}
       </nav>
       <p>{maintenance
         ? "Kreirane posete i sledeći nekreirani predlog po planu. Predlog nije zakazana poseta; pripremite ga na stranici plana."

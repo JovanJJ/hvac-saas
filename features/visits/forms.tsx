@@ -202,7 +202,7 @@ export function ItemForm({
           value={templateReadings.find(Boolean)?.mode ?? "Hlađenje"}
         />
         {(["temperature", "current"] as const).map((kind, index) => (
-          <div key={kind} className="my-4 grid gap-3 sm:grid-cols-2">
+          <div key={kind} className="field-reading-pair my-4 grid gap-3 sm:grid-cols-2">
             <SelectField
               label={
                 index === 0 ? "Temperatura izduva — status" : "Struja — status"

@@ -25,7 +25,9 @@ export function ReportTotals({ counts }: { counts: CustomerReport["totals"] }) {
 }
 export function SystemResult({
   item,
+  preservePrintReadingContext = false,
 }: {
+  preservePrintReadingContext?: boolean;
   item: Pick<
     ReportItem,
     | "code"
@@ -65,8 +67,8 @@ export function SystemResult({
             {r.kind}:{" "}
             {r.status === "measured"
               ? `${r.value!.toLocaleString("sr-Latn-RS")} ${r.unit}`
-              : readingLabels[r.status]}{" "}
-            · {r.mode}
+              : readingLabels[r.status]}
+            {(r.status === "measured" || preservePrintReadingContext) && <>{" "}· {r.mode}</>}
           </p>
         ))}
       {item.parts.map((p, index) => (
@@ -84,11 +86,13 @@ export function ReportDocument({
   photoSources,
   draft = false,
   scrollableSummary = false,
+  preservePrintReadingContext = false,
 }: {
   report: CustomerReport;
   photoSources?: Record<string, string>;
   draft?: boolean;
   scrollableSummary?: boolean;
+  preservePrintReadingContext?: boolean;
 }) {
   const summary = (
 <table className="my-5 w-full table-fixed border-collapse text-left text-xs">
@@ -197,7 +201,7 @@ export function ReportDocument({
       {scrollableSummary ? <div className="report-summary-scroll" role="region" aria-label="Pregled sistema · pomeranje tabele" tabIndex={0}>{summary}</div> : summary}
       {report.items.map((item) => (
         <div key={item.code} className="report-system">
-          <SystemResult item={item} />
+          <SystemResult item={item} preservePrintReadingContext={preservePrintReadingContext} />
           {item.followUp && (
             <p className="mb-5">
               {item.followUp.state === "completed"

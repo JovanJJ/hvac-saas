@@ -6,8 +6,10 @@ import { PDFDocument, PDFHexString, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { ReportDocument } from "@/features/reports/document";
 import type { CustomerReport } from "@/features/reports/model";
-export const rendererId = (report: CustomerReport) =>
-  `${report.templateVersion}/chromium-1255/${report.actionStateVersion === 1 ? 2 : 1}`;
+export const rendererId = (report: CustomerReport) => {
+  const version = report.readingContextVersion === 1 ? 3 : report.actionStateVersion === 1 ? 2 : 1;
+  return `${report.templateVersion}/chromium-1255/${version}`;
+};
 export const digest = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 export async function renderReport(
@@ -19,7 +21,8 @@ export async function renderReport(
       report.templateVersion,
     ) ||
     report.schemaVersion !== 1 ||
-    (report.actionStateVersion !== undefined && report.actionStateVersion !== 1)
+    (report.actionStateVersion !== undefined && report.actionStateVersion !== 1) ||
+    (report.readingContextVersion !== undefined && report.readingContextVersion !== 1)
   )
     throw new Error("unsupported_template");
   if (report.templateVersion === "service-report-v2" && !report.amendment)
@@ -46,7 +49,11 @@ export async function renderReport(
     css +
     "</style></head><body>" +
     renderToStaticMarkup(
-      <ReportDocument report={report} photoSources={sources} />,
+      <ReportDocument
+        report={report}
+        photoSources={sources}
+        preservePrintReadingContext={report.readingContextVersion !== 1}
+      />,
     ) +
     "</body></html>";
   const browser = await chromium.launch({

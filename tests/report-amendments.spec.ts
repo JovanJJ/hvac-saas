@@ -131,7 +131,14 @@ test("office reviews and issues an amendment while original PDF, links and recei
     await expect(page).toHaveURL(/\/office$/);
     await page.goto(`/office/reports/${oldId}`);
     const panel = page.getByRole("group", { name: "Ispravka izveštaja" });
-    await page.getByText("Ispravi izveštaj", { exact: true }).click();
+    const correction = page.getByText("Ispravi izveštaj", { exact: true });
+    await expect(correction).toHaveCSS("cursor", "pointer");
+    await expect(correction).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await correction.hover();
+    await expect(correction).toHaveCSS("background-color", "rgb(237, 242, 234)");
+    await correction.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel).toHaveAttribute("open", "");
     await page.getByRole("button", { name: "Pregledaj ispravku" }).click();
     await expect(panel.getByRole("alert")).toContainText("Unesite razlog");
     await page

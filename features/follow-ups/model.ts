@@ -15,6 +15,9 @@ export type FollowUp = {
   completedAt: string | null;
   completedBy: string | null;
   completionNote: string;
+  quoteSentAt: string | null;
+  quoteAcceptedAt: string | null;
+  quoteAcceptanceNote: string | null;
   returnVisitId: string | null;
   returnStart: string | null;
   returnEnd: string | null;
@@ -32,6 +35,7 @@ export type FollowUp = {
   outcome: string;
   sourceStart: string;
 };
+export type FollowUpCommand = "assign" | "complete" | "book" | "quote_sent" | "quote_accepted";
 export type ReturnSource = Pick<
   FollowUp,
   | "kind"

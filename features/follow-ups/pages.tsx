@@ -16,6 +16,8 @@ export async function FollowUpDetail({ actionId }: { actionId: string }) {
   const members = roster
     .filter((m) => m.active)
     .map((m) => ({ id: m.membership_id, label: m.email }));
+  const quote = task.kind === "quote";
+  const quoteStep = task.quoteSentAt ? "quote_accepted" : "quote_sent";
   return (
     <>
       <Link href="/office/actions">Sve radnje</Link>
@@ -29,6 +31,13 @@ export async function FollowUpDetail({ actionId }: { actionId: string }) {
         { label: "Izvorni sistem i fotografije", href: `/visits/${task.visitId}/review#system-${task.itemId}` },
         { label: "Sve radnje", href: "/office/actions" },
       ]} />
+      {quote && (
+        <section className="card my-5">
+          <h2>Stanje ponude</h2>
+          <p>{task.quoteAcceptedAt ? "Klijent prihvatio" : task.quoteSentAt ? "Ponuda poslata" : "Slanje ponude nije zabeleženo"}</p>
+          {task.quoteAcceptanceNote && <p>{task.quoteAcceptanceNote}</p>}
+        </section>
+      )}
       <section className="card my-5">
         <h2>Izvorni nalaz</h2>
         <p>{task.finding || task.noAccessReason || task.work}</p>
@@ -79,14 +88,16 @@ export async function FollowUpDetail({ actionId }: { actionId: string }) {
             members={members}
             operationId={randomUUID()}
           />
-          <FollowUpForm
-            key={`complete:${task.version}`}
-            task={task}
-            kind="complete"
-            members={members}
-            operationId={randomUUID()}
-          />
-          {task.kind !== "quote" && !task.returnVisitId && (
+          {quote && !task.quoteAcceptedAt && (
+            <FollowUpForm
+              key={`${quoteStep}:${task.version}`}
+              task={task}
+              kind={quoteStep}
+              members={members}
+              operationId={randomUUID()}
+            />
+          )}
+          {(!quote || task.quoteAcceptedAt) && !task.returnVisitId && (
             <FollowUpForm
               key={`book:${task.version}`}
               task={task}
@@ -95,6 +106,13 @@ export async function FollowUpDetail({ actionId }: { actionId: string }) {
               operationId={randomUUID()}
             />
           )}
+          <FollowUpForm
+            key={`complete:${task.version}`}
+            task={task}
+            kind="complete"
+            members={members}
+            operationId={randomUUID()}
+          />
         </>
       )}
       <p>Promene radnje ne menjaju već izdate izveštaje.</p>

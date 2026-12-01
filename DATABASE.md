@@ -59,6 +59,10 @@ For development only, set `ALLOW_DEVELOPMENT_SEED=true` and a locally generated 
 
 Review migration SQL in version control and stage changes before production. Back up and release as described in [ARCHITECTURE.md](ARCHITECTURE.md).
 
+### Explicit development-data cleanup · 26 November 2026
+
+At the owner's explicit request, the configured local development database was cleared without rebuilding the schema or seeding replacement records. All 49 application data tables were emptied, seven human Auth accounts and their session/recovery/audit data were removed, and nine application Cloudinary images plus nine private archived PDFs were deleted through their provider APIs. The 55 applied migrations, policies/functions, private report bucket, evidence verifier and dedicated non-member worker identity/configuration were retained. Human accounts and application records are now empty. Existing browser downloads/IndexedDB are outside server-side cleanup; see [features.md](features.md#starting-again-after-the-development-data-cleanup). This one-off authorization does not change the default rule against resetting an existing stack.
+
 Test with two organizations, an unassigned and an assigned technician, a coordinator and a revoked member. Exercise both direct Supabase access and Next.js entry points. Include mismatched site/system, concurrent revisions, repeated recurrence, reimport, a zero reading, null readings and snapshot preservation after source data changes.
 
 References: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Storage policies](https://supabase.com/docs/guides/storage/security/access-control), [database migrations](https://supabase.com/docs/guides/deployment/database-migrations).

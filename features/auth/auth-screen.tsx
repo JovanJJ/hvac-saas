@@ -115,7 +115,7 @@ export async function AuthScreen({
           <Link href="/forgot-password">Zatraži novi link</Link>
         )}
       </nav>
-      <DeviceCleanupControl />
+      {mode !== "sign-up" && <DeviceCleanupControl />}
       {process.env.NODE_ENV === "development" && (
         <Link
           href="/preview"

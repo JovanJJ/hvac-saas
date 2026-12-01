@@ -76,6 +76,7 @@
     font-size: 12px;
   }
   button:focus-visible,
+  summary.button:focus-visible,
   a:focus-visible,
   input:focus-visible,
   textarea:focus-visible,

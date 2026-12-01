@@ -42,6 +42,7 @@ export type ReportItem = Pick<
 export type CustomerReport = {
   schemaVersion: 1;
   actionStateVersion?: 1;
+  readingContextVersion?: 1;
   templateVersion: "service-report-v1" | "service-report-v2";
   amendment?: { reason: string; previousRevision: number };
   locale: "sr-Latn-RS";
