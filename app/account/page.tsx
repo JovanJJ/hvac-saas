@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
 import { accountWorkspaces, requireUser } from "@/features/auth/dal";
 import { signOut } from "@/features/auth/actions";
@@ -48,7 +47,6 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
         </div>
       )}
       {!!workspaces.length && <form action={beginOnboarding} data-offline-boundary="switch" className="mt-6">
-        <input type="hidden" name="operationId" value={randomUUID()} />
         <button className="button secondary" type="submit">
           Vodim svoj servis
         </button>

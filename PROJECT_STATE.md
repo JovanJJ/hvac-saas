@@ -47,3 +47,23 @@ Twelve selected browser and API cases passed across phone and desktop. The capac
 Migration 062 is applied locally. The restricted `workspace:plan` CLI supports inspection, preview, and audited apply for upgrades, TIM capacity changes and downgrades. Reductions report the exact blockers and require a device-work review. Member and assignment resolution remains an explicit step for the company owner. Reconnect refreshes the plan version with the current assignment inventory. The command preserves company IDs, visits, report revisions and offline draft attribution. Dedicated operator credentials are provisioned separately. M9.1 is next.
 
 SQL checks passed for operator isolation, replay, blocker reporting and capacity reduction. Separate database transactions exercised races against invitation, acceptance and reactivation. Two browser cases passed at phone and desktop widths, preserving a real issued revision and a local draft through Solo → TIM → Solo and reconnect. Targeted lint, type checking and the diff check passed.
+
+## M9.1 pilot workspace enrollment
+
+Migration 063 is applied locally. **Vodim svoj servis** now requests Solo or TIM and shows pending, approved and declined requests. Approval creates one company, its requested plan and its first owner in a transaction. The old direct creation RPC is disabled, including legacy replays. Existing companies still work and pending applicants can accept employer invitations.
+
+The SQL-only operator CLI is `npm run workspace:enrollment -- pending|approve|decline`. Provision an attributable login with the `hvac_enrollment_operator` role and configure `WORKSPACE_ENROLLMENT_OPERATOR_DATABASE_URL` in the operator environment. The request row records the original decision, login and timestamp. See [BACKEND.md](BACKEND.md#m91-operator-enrollment). M9.2 adds the restricted person and company directory.
+
+Three rollback SQL suites passed for applicant scope, operator permission and audit, original-decision replay, blocked legacy creation, and prior workspace and plan behavior. Fourteen selected phone and desktop browser/API cases passed across the main run and a serial retry. Two desktop checks timed out while submissions were still pending under parallel load and passed on retry. Lint, type checking, CLI inbox inspection and the diff check passed. Confirmation used fictional tokens without live SMTP delivery.
+
+## M9.2 operator directory
+
+Migration 064 is applied locally. The existing enrollment CLI now supports `accounts SEARCH [AFTER_UUID]` and `companies SEARCH [AFTER_UUID]`, using the same restricted operator credential. Search accepts an exact account/company UUID or a literal case-insensitive substring. Results include confirmation, membership roles and state, plan and seat counts, and related request status. The worker is excluded. Operator decisions still use the audited M9.1 commands. See [BACKEND.md](BACKEND.md#m92-operator-directory).
+
+Three rollback SQL suites passed, including worker exclusion, an unconfirmed account, a verified applicant without membership, roles in two companies, cursor pagination and tenant-owner denial. Both CLI lookup modes passed local smoke checks without printing account or company information. M9.3 is the optional operator web console.
+
+## M9.3 private web console
+
+Migration 065 is applied locally. `/operator/sign-in` and `/operator` serve provisioned, verified Auth accounts with no active tenant memberships. Access requires a live AAL2 session with verified TOTP. The console pages through pending requests and decision history, supports the M9.2 directory, and asks for explicit confirmation identifying the applicant, company and plan. Console and CLI share the same decision transaction. Browser decisions attribute the verified Auth UUID. Dedicated operator provisioning is documented in [BACKEND.md](BACKEND.md#m93-private-operator-console).
+
+Both final browser cases passed at phone and desktop widths using real local TOTP enrollment. They covered tenant-owner denial, pre-MFA denial, explicit confirmation, audit, search, history, loss of access after disabling the operator and denial for tenant visits, PDFs and photos. The first phone run identified an inaccessible decision selector label, which was corrected before rerunning. Three rollback SQL suites, targeted lint, type checking and the diff check passed. No permanent operator identity was provisioned. M10.1 is next.

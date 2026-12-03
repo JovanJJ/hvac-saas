@@ -6,7 +6,7 @@ import type { StaffRole } from "@/lib/supabase/database.types";
 import {
   acceptInvitation,
   createInvitation,
-  createWorkspace,
+  requestWorkspaceEnrollment,
   revokeInvitation,
   promoteOwner,
   switchWorkspace,
@@ -69,13 +69,12 @@ export function WorkspaceForm({
   };
 }) {
   const [state, action, pending] = useActionState(
-    workspace ? updateWorkspace : createWorkspace,
+    workspace ? updateWorkspace : requestWorkspaceEnrollment,
     initialMutationState,
   );
   return (
     <form
       action={action}
-      data-offline-boundary={workspace ? undefined : "switch"}
       className="space-y-5"
       noValidate
     >
@@ -107,9 +106,15 @@ export function WorkspaceForm({
         errors={state.errors?.timeZone}
         hint="Na primer Europe/Belgrade ili Europe/Paris."
       />
+      {!workspace && (
+        <SelectField name="plan" label="Željeni plan" defaultValue={state.values?.plan ?? "solo"} required>
+          <option value="solo">Solo · 1 mesto</option>
+          <option value="tim">TIM · 5 mesta</option>
+        </SelectField>
+      )}
       <Feedback state={state} />
       <Submit pending={pending}>
-        {workspace ? "Sačuvaj podatke" : "Napravi radni prostor"}
+        {workspace ? "Sačuvaj podatke" : "Pošalji zahtev za firmu"}
       </Submit>
     </form>
   );

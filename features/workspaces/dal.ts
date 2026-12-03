@@ -10,12 +10,10 @@ import {
 } from "@/features/auth/dal";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { StaffRole } from "@/lib/supabase/database.types";
-import { idSchema, tokenSchema } from "./validation";
+import { tokenSchema } from "./validation";
 import { safeDestination } from "@/features/auth/validation";
 
 export const workspaceCookie = (userId: string) => `teren_workspace_${userId}`;
-export const onboardingCookie = (userId: string) =>
-  `teren_onboarding_${userId}`;
 export const hashInvitation = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 export function newInvitation() {
@@ -82,10 +80,10 @@ export async function invitationPreview(token: string) {
   if (error) throw new Error("Poziv trenutno nije dostupan. Pokušajte ponovo.");
   return data?.[0] ?? null;
 }
-export async function onboardingOperation() {
-  const user = await requireUser("/onboarding");
-  const value = (await cookies()).get(onboardingCookie(user.id))?.value;
-  return value && idSchema.safeParse(value).success ? value : user.id;
+export async function workspaceEnrollments() {
+  const client = await createSupabaseServerClient();
+  const { data, error } = await client.rpc("my_workspace_enrollments");
+  return error ? null : data;
 }
 
 export const workspacePlan = cache(async (organizationId: string) => {

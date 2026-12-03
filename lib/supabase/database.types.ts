@@ -409,6 +409,17 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: unknown;
       };
+      request_workspace_enrollment: {
+        Args: { p_id: string; p_name: string; p_time_zone: string; p_plan: "solo" | "tim" };
+        Returns: string;
+      };
+      my_workspace_enrollments: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; name: string; time_zone: string; plan: "solo" | "tim";
+          state: "pending" | "approved" | "declined"; organization_id: string | null; created_at: string;
+        }[];
+      };
       create_workspace: {
         Args: { p_operation_id: string; p_name: string; p_time_zone: string };
         Returns: string;
@@ -467,6 +478,30 @@ export type Database = {
           p_version: number;
         };
         Returns: undefined;
+      };
+      operator_console_access: {
+        Args: Record<string, never>;
+        Returns: "denied" | "mfa_required" | "ready";
+      };
+      operator_console_directory: {
+        Args: { kind: string; search: string; after_id?: string };
+        Returns: unknown;
+      };
+      operator_console_requests: {
+        Args: { view_name: string; after_id?: string; request_id?: string };
+        Returns: {
+          id: string; applicant_email: string; name: string; time_zone: string;
+          plan: "solo" | "tim"; state: "pending" | "approved" | "declined";
+          created_at: string; decided_at: string | null; decided_by: string | null;
+          organization_id: string | null;
+        }[];
+      };
+      operator_console_decide: {
+        Args: {
+          request_id: string; decision: string; confirmation: boolean;
+          applicant_email: string; company_name: string; requested_plan: string;
+        };
+        Returns: unknown;
       };
       workspace_seats: {
         Args: { p_organization_id: string };

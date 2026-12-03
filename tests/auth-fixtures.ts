@@ -1,3 +1,4 @@
+import { expect, type Page } from "@playwright/test";
 import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
 
@@ -80,7 +81,8 @@ export async function createVerificationFixture() {
       try {
         await db.query("begin");
         const { rows } = await db.query(
-          "select organization_id from hvac_private.workspace_creations where actor_id=$1",
+          `select organization_id from hvac_private.workspace_creations where actor_id=$1
+           union select organization_id from hvac_private.workspace_enrollments where applicant_id=$1 and organization_id is not null`,
           [id],
         );
         const ids = rows.map((row) => row.organization_id);
@@ -166,6 +168,7 @@ export async function createVerificationFixture() {
           "delete from public.memberships where organization_id=any($1::uuid[]) or user_id=$2",
           [ids, id],
         );
+        await db.query("delete from hvac_private.workspace_enrollments where applicant_id=$1", [id]);
         await db.query(
           "delete from public.organizations where id=any($1::uuid[])",
           [ids],
@@ -196,8 +199,8 @@ export async function enableTimFixture(target: string | import("@playwright/test
       set plan='tim', seat_limit=5, version=version+1
       where p.organization_id=$1 and p.plan='solo'
         and exists (
-          select 1 from hvac_private.workspace_creations c
-          join auth.users u on u.id=c.actor_id
+          select 1 from hvac_private.workspace_enrollments c
+          join auth.users u on u.id=c.applicant_id
           where c.organization_id=p.organization_id and u.email like 'verify-%@hvac.example.invalid'
         )
       returning organization_id
@@ -205,8 +208,8 @@ export async function enableTimFixture(target: string | import("@playwright/test
     if (!result.rowCount) {
       const { rowCount } = await db.query(`
         select 1 from hvac_private.workspace_plans p
-        join hvac_private.workspace_creations c on c.organization_id=p.organization_id
-        join auth.users u on u.id=c.actor_id
+        join hvac_private.workspace_enrollments c on c.organization_id=p.organization_id
+        join auth.users u on u.id=c.applicant_id
         where p.organization_id=$1 and p.plan='tim' and u.email like 'verify-%@hvac.example.invalid'
       `, [organizationId]);
       if (!rowCount) throw new Error("TIM setup requires a disposable workspace");
@@ -214,4 +217,32 @@ export async function enableTimFixture(target: string | import("@playwright/test
   } finally {
     await db.end();
   }
+}
+
+export async function decideEnrollmentFixture(id: string, decision: "approved" | "declined" = "approved") {
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try {
+    const { rows: [row] } = await db.query(`
+      select hvac_operator.decide_workspace_enrollment(r.id,$2) as result
+      from hvac_private.workspace_enrollments r join auth.users u on u.id=r.applicant_id
+      where r.id=$1 and u.email like '%@hvac.example.invalid'
+    `, [id, decision]);
+    if (!row) throw new Error("Enrollment approval requires a disposable applicant");
+    return row.result as { state: string; organization_id: string | null; replayed: boolean };
+  } finally {
+    await db.end();
+  }
+}
+
+export async function submitAndApproveWorkspaceFixture(page: Page) {
+  const name = await page.getByLabel("Naziv firme").inputValue();
+  const id = await page.locator('input[name="operationId"]').inputValue();
+  await page.getByRole("button", { name: "Pošalji zahtev za firmu", exact: true }).click();
+  await expect(page.getByText(/^Čeka odobrenje/)).toBeVisible();
+  const approved = await decideEnrollmentFixture(id);
+  await page.reload();
+  await page.getByRole("button", { name: `Otvori ${name}`, exact: true }).click();
+  await expect(page).toHaveURL(/\/office$/);
+  return approved.organization_id!;
 }

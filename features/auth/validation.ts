@@ -47,6 +47,7 @@ export function safeDestination(value: unknown) {
   if (
     [
       "/account",
+      "/operator",
       "/reset-password",
       "/office",
       "/office/actions",

@@ -1,3 +1,4 @@
+import { submitAndApproveWorkspaceFixture } from "./auth-fixtures";
 import { expect, test } from "@playwright/test";
 import { randomUUID, randomBytes } from "node:crypto";
 import pg from "pg";
@@ -48,9 +49,7 @@ test("register through the UI, confirm the captured email and reach M1b", async 
     await page
       .getByLabel("Naziv firme")
       .fill("Provera registracije " + mailbox);
-    await page
-      .getByRole("button", { name: "Napravi radni prostor", exact: true })
-      .click();
+    await submitAndApproveWorkspaceFixture(page);
     await expect(
       page.getByRole("heading", { name: "Kancelarija", exact: true }),
     ).toBeVisible();
@@ -68,7 +67,7 @@ test("register through the UI, confirm the captured email and reach M1b", async 
       if (rows.length) {
         const id = rows[0].id;
         const { rows: organizations } = await db.query(
-          "select organization_id from hvac_private.workspace_creations where actor_id=$1",
+          "select organization_id from hvac_private.workspace_enrollments where applicant_id=$1 and organization_id is not null",
           [id],
         );
         const ids = organizations.map((row) => row.organization_id);
@@ -88,6 +87,7 @@ test("register through the UI, confirm the captured email and reach M1b", async 
           "delete from public.memberships where organization_id=any($1::uuid[]) or user_id=$2",
           [ids, id],
         );
+        await db.query("delete from hvac_private.workspace_enrollments where applicant_id=$1", [id]);
         await db.query(
           "delete from public.organizations where id=any($1::uuid[])",
           [ids],

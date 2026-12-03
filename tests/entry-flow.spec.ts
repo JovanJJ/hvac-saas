@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID, createHash } from "node:crypto";
-import { createVerificationFixture, enableTimFixture } from "./auth-fixtures";
+import { createVerificationFixture, enableTimFixture, submitAndApproveWorkspaceFixture } from "./auth-fixtures";
 import { createReportFixture } from "./report-fixture";
 
 async function confirm(page: Page, fixture: Awaited<ReturnType<typeof createVerificationFixture>>) {
@@ -10,7 +10,7 @@ async function confirm(page: Page, fixture: Awaited<ReturnType<typeof createVeri
 async function createWorkspace(page: Page, name: string) {
   await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
-  await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
+  await submitAndApproveWorkspaceFixture(page);
   await expect(page).toHaveURL(/\/office$/);
 }
 async function invite(page: Page, email: string, role = "technician") {
@@ -71,7 +71,7 @@ test("multiple workspaces require choice; deep links and revoked preferences sta
     await page.goto("/account");
     await page.getByRole("button", { name: "Vodim svoj servis", exact: true }).click();
     await page.getByLabel("Naziv firme").fill(names[1]);
-    await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
+    await submitAndApproveWorkspaceFixture(page);
     await expect(page).toHaveURL(/\/office$/);
     const secondLink = await invite(page, member.email);
     await tech.goto(secondLink);
@@ -201,7 +201,7 @@ test("M7.1: a technician who owns a separate company keeps employer permissions"
     await tech.getByRole("link", { name: "Izaberite drugi način korišćenja" }).click();
     await tech.getByRole("link", { name: "Vodim svoj servis" }).click();
     await tech.getByLabel("Naziv firme").fill(personal);
-    await tech.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
+    await submitAndApproveWorkspaceFixture(tech);
     await expect(tech).toHaveURL(/\/office$/);
     await expect(tech.getByText("Vlasnik", { exact: true })).toBeVisible();
     for (const path of ["/customers", "/settings/team", "/settings/exports"]) {

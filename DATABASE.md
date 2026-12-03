@@ -301,3 +301,17 @@ Migration 061 puts invitation creation, reissue, acceptance, revocation, member 
 Migration 062 adds a SQL-only command in the `hvac_operator` schema. Membership in the non-login `hvac_plan_operator` role grants execution of this command. The command records the actual database login, operation ID, company, prior and resulting plan, and time in a private audit table. The company row lock serializes the plan change with invitations, membership changes, schedule changes and recurring job generation. The plan version prevents stale writes. Repeating the exact applied operation with the same login returns the committed result.
 
 A reduction checks occupied and reserved seats, outstanding scheduled or in-progress assignments, enabled maintenance assignments and the operator's device-work confirmation. Solo additionally requires exactly one active human owner and no live staff invitations, including invitations to people already active. Disabled legacy owner invitations remain unusable. The operator resolves blockers with the company owner before applying the change. The server can verify persisted assignments but cannot inspect drafts on disconnected devices. Have the affected staff use the existing sync or keep flow before changing their access. Plan changes update the entitlement only and preserve visit, report and author records.
+
+### M9.1 enrollment and company provisioning
+
+Migration 063 stores each applicant's request, proposed plan and final decision in private `workspace_enrollments`. A verified applicant may have one pending request at a time. The public request and status RPCs derive identity from the verified session. Matching request retries return the original ID, and another applicant cannot replay or read it. A decline leaves no company or membership and permits a new request.
+
+The SQL-only `hvac_enrollment_operator` role can list pending requests and decide them. Decisions lock the request row and record the login and timestamp. Approval creates the company, the selected plan and the applicant's first owner membership atomically. Repeating the same decision returns the stored result. A different decision conflicts. The old `create_workspace` signature has no tenant execution grants and its body rejects even historical replays. Existing companies and invitation acceptance remain available.
+
+### M9.2 operator directory projection
+
+Migration 064 adds two operator-only directory functions and a private plan projection. They page by stable UUID after applying literal email or company-name search. Accounts without memberships retain an empty membership array. Both directions exclude the report worker, include active and inactive memberships, and count seats through the existing M8.2 calculation. The functions return explicit enrollment and identity fields, with no raw Auth rows, visit data or evidence. The directory shares the enrollment operator role. Workspace owners have no execute access.
+
+### M9.3 operator web access
+
+Migration 065 keeps the operator account allowlist private. The browser wrappers require a verified, provisioned Auth identity with a live AAL2 session and verified TOTP factor. Active tenant members and the worker are excluded. The wrappers reuse the existing directory projections and decision transaction. The decision checks the confirmed applicant email, company and requested plan against the locked request before writing the decision and operator identity.

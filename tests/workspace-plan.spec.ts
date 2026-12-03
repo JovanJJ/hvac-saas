@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { createVerificationFixture } from "./auth-fixtures";
+import { createVerificationFixture, submitAndApproveWorkspaceFixture } from "./auth-fixtures";
 import { createReportFixture } from "./report-fixture";
 import { openWorkspaceControls } from "./staff-controls";
 
@@ -12,7 +12,7 @@ test("operator plan round trip preserves visits, issued revision and the local f
     await page.goto(`/auth/confirm?token_hash=${owner.tokenHash}&type=signup`);
     await page.goto("/onboarding?intent=business");
     await page.getByLabel("Naziv firme").fill("M8.3 plan " + randomUUID().slice(0, 6));
-    await page.getByRole("button", { name: "Napravi radni prostor" }).click();
+    await submitAndApproveWorkspaceFixture(page);
     await expect(page).toHaveURL(/\/office$/);
     const org = (await context.cookies()).find(c => c.name === `teren_workspace_${owner.id}`)!.value;
     const fixtureOptions = { organizationId: org, ownerId: owner.id, technicianId: owner.id, systemCount: 1 };

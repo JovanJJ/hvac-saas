@@ -12,6 +12,7 @@ export async function proxy(request: NextRequest) {
     return response;
   }
   const response = await refreshSession(request);
+  if (request.nextUrl.pathname.startsWith("/operator")) response.headers.set("Referrer-Policy", "no-referrer");
   if (request.nextUrl.pathname !== "/") response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   return response;
 }
@@ -25,6 +26,7 @@ export const config = {
     "/account/:path*",
     "/onboarding",
     "/office/:path*",
+    "/operator/:path*",
     "/customers/:path*",
     "/sites/:path*",
     "/systems/:path*",

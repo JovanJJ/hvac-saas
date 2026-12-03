@@ -1,22 +1,25 @@
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000101',true);
-select public.create_workspace('b1000000-0000-4000-8000-000000000001','M1b test workspace','Europe/Belgrade');
+select public.request_workspace_enrollment('b1000000-0000-4000-8000-000000000001','M1b test workspace','Europe/Belgrade','tim');
 reset role;
+select hvac_operator.decide_workspace_enrollment('b1000000-0000-4000-8000-000000000001','approved');
 update hvac_private.workspace_plans set plan='tim',seat_limit=5
-where organization_id in (
-  select organization_id from hvac_private.workspace_creations
-  where operation_id='b1000000-0000-4000-8000-000000000001'
-) or organization_id='a1000000-0000-4000-8000-000000000001';
+where organization_id='a1000000-0000-4000-8000-000000000001';
 set local role authenticated;
-do $$ declare target uuid; again uuid; invitation uuid; before_count integer; member_id uuid; member_version integer;
+do $$ declare target uuid; again uuid; invitation uuid; member_id uuid; member_version integer;
 begin
-  target:=public.create_workspace('b1000000-0000-4000-8000-000000000001','M1b test workspace','Europe/Belgrade');
-  again:=public.create_workspace('b1000000-0000-4000-8000-000000000001','M1b test workspace','Europe/Belgrade');
-  if target<>again then raise exception 'Workspace retry duplicated organization'; end if;
+  select organization_id into target from public.my_workspace_enrollments()
+    where id='b1000000-0000-4000-8000-000000000001';
+  again:=public.request_workspace_enrollment('b1000000-0000-4000-8000-000000000001','M1b test workspace','Europe/Belgrade','tim');
+  if target is null or again<>'b1000000-0000-4000-8000-000000000001' then raise exception 'Enrollment replay failed'; end if;
   begin
-    perform public.create_workspace('b1000000-0000-4000-8000-000000000001','Changed payload','Europe/Belgrade');
+    perform public.request_workspace_enrollment('b1000000-0000-4000-8000-000000000001','Changed payload','Europe/Belgrade','tim');
     raise exception 'Changed operation payload accepted';
-  exception when invalid_parameter_value then null; end;
+  exception when sqlstate 'PT409' then null; end;
+  begin
+    perform public.create_workspace('b1000000-0000-4000-8000-000000000001','Legacy replay','Europe/Belgrade');
+    raise exception 'Legacy provisioning is still writable';
+  exception when insufficient_privilege then null; end;
   select id,version into member_id,member_version from public.memberships where organization_id=target;
   begin
     perform public.update_workspace_member(target,member_id,'technician',true,member_version);
@@ -77,7 +80,7 @@ begin
   if exists(select 1 from public.organizations where id=target) then raise exception 'Revoked member retained RLS access'; end if;
   perform set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000105',true);
   begin
-    perform public.create_workspace('b1000000-0000-4000-8000-000000000005','Unconfirmed owner','Europe/Belgrade');
+    perform public.request_workspace_enrollment('b1000000-0000-4000-8000-000000000005','Unconfirmed owner','Europe/Belgrade','solo');
     raise exception 'Unconfirmed actor created workspace';
   exception when insufficient_privilege then null; end;
 end $$;
@@ -115,7 +118,7 @@ reset role;
 set local role anon;
 do $$ begin
   begin
-    perform public.create_workspace('b1000000-0000-4000-8000-000000000007','Anonymous owner','Europe/Belgrade');
+    perform public.request_workspace_enrollment('b1000000-0000-4000-8000-000000000007','Anonymous owner','Europe/Belgrade','solo');
     raise exception 'Anonymous command allowed';
   exception when insufficient_privilege then null; end;
 end $$;

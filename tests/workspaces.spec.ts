@@ -2,7 +2,7 @@ import { openWorkspaceControls } from "./staff-controls";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { createVerificationFixture, enableTimFixture } from "./auth-fixtures";
+import { createVerificationFixture, enableTimFixture, submitAndApproveWorkspaceFixture, decideEnrollmentFixture } from "./auth-fixtures";
 
 test.skip(
   !process.env.SEED_PASSWORD || !process.env.DATABASE_URL,
@@ -18,9 +18,7 @@ async function confirm(
 async function createWorkspaceUI(page: Page, name: string) {
   await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
-  await page
-    .getByRole("button", { name: "Napravi radni prostor", exact: true })
-    .click();
+  await submitAndApproveWorkspaceFixture(page);
   await expect(page).toHaveURL(/\/office$/);
 }
 async function inviteUI(page: Page, email: string) {
@@ -57,8 +55,7 @@ test("workspace creation, invite, role changes, revoked access and switching", a
   try {
     await confirm(page, owner);
     await createWorkspaceUI(page, name);
-    // Reopening and repeating the original onboarding request reuses the same organization.
-    await createWorkspaceUI(page, name);
+
     await page.goto("/account");
     await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(
       1,
@@ -159,9 +156,7 @@ test("workspace creation, invite, role changes, revoked access and switching", a
     await page.goto("/account");
     await page.getByRole("button", { name: "Vodim svoj servis" }).click();
     await page.getByLabel("Naziv firme").fill(`${name} drugi`);
-    await page
-      .getByRole("button", { name: "Napravi radni prostor", exact: true })
-      .click();
+    await submitAndApproveWorkspaceFixture(page);
     await expect(page).toHaveURL(/\/office$/);
     await page.goto("/settings/team");
     await expect(
@@ -243,13 +238,14 @@ test("direct API retries, cross-tenant denial and simultaneous owner demotion", 
       p_name: "API concurrency test",
       p_time_zone: "Europe/Belgrade",
     };
+    expect((await a.rpc("create_workspace", args)).error?.code).toBe("42501");
+    const enrollment = { p_id: operation, p_name: args.p_name, p_time_zone: args.p_time_zone, p_plan: "solo" };
     const created = await Promise.all([
-      a.rpc("create_workspace", args),
-      a.rpc("create_workspace", args),
+      a.rpc("request_workspace_enrollment", enrollment),
+      a.rpc("request_workspace_enrollment", enrollment),
     ]);
-    expect(created.every((result) => !result.error)).toBe(true);
-    const target = created[0].data;
-    expect(created[1].data).toBe(target);
+    expect(created.every(result => !result.error && result.data === operation)).toBe(true);
+    const target = (await decideEnrollmentFixture(operation)).organization_id!;
     const settings = {
       p_organization_id: target,
       p_name: "API concurrency test",

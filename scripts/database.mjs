@@ -3,10 +3,10 @@ const { loadEnvConfig } = nextEnv;
 import pg from "pg";
 loadEnvConfig(process.cwd(), true, { info() {}, error() {} });
 
-export async function withDatabase(run) {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
+export async function withDatabase(run, connectionString = process.env.DATABASE_URL) {
+  if (!connectionString) throw new Error("DATABASE_URL is required.");
   const client = new pg.Client({
-    connectionString: process.env.DATABASE_URL,
+    connectionString,
     connectionTimeoutMillis: 10000,
   });
   // A pooler may emit an idle connection error separately from the active query.

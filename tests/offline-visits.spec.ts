@@ -8,7 +8,7 @@ import pg from "pg";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { createReportFixture } from "./report-fixture";
-import { createVerificationFixture } from "./auth-fixtures";
+import { createVerificationFixture, decideEnrollmentFixture } from "./auth-fixtures";
 async function login(
   page: Page,
   email: string,
@@ -259,13 +259,14 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
   const orgNameA = "Offline A " + identity.id.slice(0, 8),
     orgNameB = "Offline B " + identity.id.slice(0, 8);
   async function workspace(name: string) {
-    const result = await api.rpc("create_workspace", {
-      p_operation_id: randomUUID(),
+    const result = await api.rpc("request_workspace_enrollment", {
+      p_id: randomUUID(),
+      p_plan: "solo",
       p_name: name,
       p_time_zone: "Europe/Belgrade",
     });
     expect(result.error).toBeNull();
-    return result.data as string;
+    return (await decideEnrollmentFixture(result.data!)).organization_id!;
   }
   const orgA = await workspace(orgNameA),
     orgB = await workspace(orgNameB);

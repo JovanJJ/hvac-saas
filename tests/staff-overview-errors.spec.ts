@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { createVerificationFixture } from "./auth-fixtures";
+import { createVerificationFixture, submitAndApproveWorkspaceFixture } from "./auth-fixtures";
 
 // Enabled only by a loopback failure proxy in scripts/test-staff-ui.mjs.
 // No environment switch is added to application code or database policy.
@@ -14,7 +14,7 @@ test("office/schedule failures preserve navigation, filters and retry recovery",
     await expect(page).toHaveURL(/\/account$/);
     await page.goto("/onboarding?intent=business");
     await page.getByLabel("Naziv firme").fill(`UX09 Greška ${randomUUID().slice(0, 8)}`);
-    await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
+    await submitAndApproveWorkspaceFixture(page);
     await expect(page.getByRole("heading", { name: "Kancelarija", exact: true })).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Učitavanje današnjih poseta" })).toBeVisible();
     await expect(page.getByRole("alert").filter({ hasText: "Današnji raspored" })).toBeVisible();

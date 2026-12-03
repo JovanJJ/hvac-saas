@@ -25,6 +25,7 @@ export const workspaceSchema = z.object({
       }
     }, "Unesite važeću vremensku zonu, na primer Europe/Belgrade."),
 });
+export const enrollmentSchema = workspaceSchema.extend({ plan: z.enum(["solo", "tim"]) });
 export const inviteSchema = z.object({
   organizationId: idSchema,
   operationId: idSchema,

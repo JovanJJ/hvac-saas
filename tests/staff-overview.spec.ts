@@ -2,7 +2,7 @@ import { openWorkspaceControls } from "./staff-controls";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { createVerificationFixture } from "./auth-fixtures";
+import { createVerificationFixture, submitAndApproveWorkspaceFixture } from "./auth-fixtures";
 import { createReportFixture } from "./report-fixture";
 import { shiftDate } from "../features/scheduling/model";
 
@@ -13,7 +13,7 @@ async function confirm(page: Page, user: Awaited<ReturnType<typeof createVerific
 async function createWorkspace(page: Page, name: string) {
   await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
-  await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
+  await submitAndApproveWorkspaceFixture(page);
   await expect(page).toHaveURL(/\/office$/);
   return (await page.context().cookies()).find(cookie => cookie.name.startsWith("teren_workspace_"))!.value;
 }
@@ -56,7 +56,7 @@ test("office overview, role navigation, workspace boundaries and schedule filter
     await page.goto("/account");
     await page.getByRole("button", { name: "Vodim svoj servis", exact: true }).click();
     await page.getByLabel("Naziv firme").fill(names[1]);
-    await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
+    await submitAndApproveWorkspaceFixture(page);
     await expect(page).toHaveURL(/\/office$/);
     const other = (await page.context().cookies()).find(cookie => cookie.name === `teren_workspace_${owner.id}`)!.value;
     await db.query("insert into public.memberships(organization_id,user_id,role) values($1,$2,'technician')", [other,coordinator.id]);

@@ -10,7 +10,6 @@ import { safeDestination } from "@/features/auth/validation";
 import {
   hashInvitation,
   landingPath,
-  onboardingCookie,
   requireWorkspace,
   workspaceCookie,
 } from "./dal";
@@ -20,7 +19,7 @@ import {
   memberSchema,
   tokenSchema,
   updateWorkspaceSchema,
-  workspaceSchema,
+  enrollmentSchema,
 } from "./validation";
 import type { MutationState } from "./types";
 
@@ -65,40 +64,31 @@ async function selectOrganization(userId: string, organizationId: string) {
     maxAge: 60 * 60 * 24 * 30,
   });
 }
-export async function beginOnboarding(form: FormData) {
-  const user = await requireUser();
-  const operation = idSchema.safeParse(form.get("operationId"));
-  if (!operation.success) redirect("/account");
-  (await cookies()).set(onboardingCookie(user.id), operation.data, {
-    ...authCookieOptions(),
-    maxAge: 60 * 60 * 24 * 30,
-  });
+export async function beginOnboarding() {
+  await requireUser();
   redirect("/onboarding?intent=business");
 }
-export async function createWorkspace(
+
+export async function requestWorkspaceEnrollment(
   _previous: MutationState,
   form: FormData,
 ): Promise<MutationState> {
-  const user = await requireUser();
+  await requireUser();
   const values = Object.fromEntries(form) as Record<string, string>;
-  const parsed = workspaceSchema.safeParse(values);
+  const parsed = enrollmentSchema.safeParse(values);
   if (!parsed.success)
-    return {
-      status: "error",
-      errors: parsed.error.flatten().fieldErrors,
-      values,
-    };
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("create_workspace", {
-    p_operation_id: parsed.data.operationId,
-    p_name: parsed.data.name,
-    p_time_zone: parsed.data.timeZone,
+    return { status: "error", errors: parsed.error.flatten().fieldErrors, values };
+  const { operationId, name, timeZone, plan } = parsed.data;
+  const client = await createSupabaseServerClient();
+  const { error } = await client.rpc("request_workspace_enrollment", {
+    p_id: operationId, p_name: name, p_time_zone: timeZone, p_plan: plan,
   });
+  if (error?.message === "enrollment_already_pending")
+    return fail("Već imate zahtev koji čeka odluku. Osvežite stranicu da vidite njegovo stanje.");
   if (error) return { ...databaseFailure(error), values };
-  await selectOrganization(user.id, data);
-  revalidatePath("/", "layout");
-  redirect("/office");
+  redirect("/onboarding?intent=business");
 }
+
 export async function switchWorkspace(
   _previous: MutationState,
   form: FormData,

@@ -289,3 +289,48 @@ npm run workspace:plan -- apply ORG_UUID VERSION tim 5 OPERATION_UUID
 Use `solo 1` for a downgrade. For reductions, review outstanding device work with the company owner, then pass `--devices-reviewed` to preview and apply. Resolve the returned blocker codes by removing excess membership or reservations, revoking live invitations, resolving outstanding visit assignments, or updating or pausing enabled maintenance plans. A stale version requires a new inspection. Repeat an uncertain apply with the same operation UUID and arguments. Billing remains manual.
 
 Mobile reconnect reads the current plan version and assignment IDs from `offline_workspace_context`. The existing identity partition and sync/keep workflow preserve saved local work and its author. Staff see the latest plan from the server on the next navigation.
+
+### M9.1 operator enrollment
+
+On **Vodim svoj servis**, the verified user requests Solo or TIM and sees their request status. Approval creates a company and its first owner. The applicant can open that company from the approved request or **Moj nalog**. The team invitation flow stays available while a request is pending.
+
+In a restricted management connection, provision a named database login and grant it `hvac_enrollment_operator`. Set `WORKSPACE_ENROLLMENT_OPERATOR_DATABASE_URL` to that login's connection URL. From a private terminal, use:
+
+```sh
+npm run workspace:enrollment -- pending
+npm run workspace:enrollment -- approve REQUEST_UUID
+npm run workspace:enrollment -- decline REQUEST_UUID
+```
+
+The pending list contains applicant email and requested business details. If it returns a `nextCursor`, pass it as an argument to `pending` to continue. Use the exact request UUID when deciding. If a response is lost, repeat the original decision. The command returns the existing result and preserves the original decision actor and time.
+
+### M9.2 operator directory
+
+Use the existing enrollment operator login and `WORKSPACE_ENROLLMENT_OPERATOR_DATABASE_URL` in a private terminal.
+
+```sh
+npm run workspace:enrollment -- accounts 'IMEJL_ILI_DEO_ADRESE'
+npm run workspace:enrollment -- companies 'NAZIV_ILI_DEO_NAZIVA'
+npm run workspace:enrollment -- companies COMPANY_UUID
+```
+
+Both commands accept an exact UUID or a literal, case-insensitive substring. Each page returns up to 25 matching accounts or companies. Keep the same search text and append the returned `nextCursor` to see the next page. Account results show confirmation time, roles across companies and the pending or most recent request. Company results show the current plan, occupied and reserved seats, membership state and the approved request if one provisioned the company.
+
+Use the directory to identify the person, company and current request state. Use the request UUID from `pending` with the existing `approve` or `decline` command to record a pilot decision. The decision keeps its original operator and timestamp. Directory output contains email addresses and belongs in the private operator terminal.
+
+### M9.3 private operator console
+
+Use a dedicated confirmed Supabase Auth account without tenant memberships. A database administrator provisions that account by inserting its Auth user UUID into `hvac_private.operator_console_accounts`. Provision only verified human accounts. Connect to the management database and use the confirmed account UUID:
+
+```sql
+insert into hvac_private.operator_console_accounts(user_id)
+select u.id from auth.users u
+where u.id = 'OPERATOR_AUTH_USER_UUID'::uuid
+  and u.email_confirmed_at is not null
+  and not exists (select 1 from public.memberships m where m.user_id=u.id and m.active)
+  and not exists (select 1 from hvac_private.pdf_worker_identity w where w.user_id=u.id);
+```
+
+Open `/operator/sign-in`, sign in as that operator and add the displayed time-based secret to an authenticator app on first use. Enter the six-digit code. Later sign-ins challenge the verified factor. Disabling the console account in the private table takes effect on the next protected request. Browser operator accounts and CLI database logins are provisioned independently.
+
+The **Zahtevi**, **Istorija odluka** and **Pretraga** views page through their results. A request detail names the applicant, company and plan in the confirmation box. Both console and CLI use the same locked decision transaction. The audit records the browser operator as `auth:USER_UUID` and the CLI operator by database login.

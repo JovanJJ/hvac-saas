@@ -150,3 +150,11 @@ Keep the application and existing self-hosted Supabase stack. M9 introduces oper
 Supabase Auth continues sending confirmation and recovery mail. M12 adds an **application** transactional sender for team invites. Configure a verified sender, external HTTPS app origin, runtime-only provider credentials and token-envelope key; the auth SMTP configuration alone does not send application mail. Reuse the worker/lease pattern with mail-specific privileges. Exercise the job against the local test inbox, then a controlled staging recipient. Record queue age and failed/unknown counts without logging message contents. Disable external sending in restored/test stacks. The same sender can later deliver M13 authenticated assignment links.
 
 M11 opens Google Maps only after the user taps an external directions link. It requires no Maps SDK, location permission in this app, API key or billing configuration. [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started)
+
+### M9.1 pilot enrollment operation
+
+The enrollment CLI connects through a management database login with `hvac_enrollment_operator` membership. This role can execute only the enrollment inbox and decision functions in the operator schema. The application continues using caller-scoped Supabase requests. Keep `WORKSPACE_ENROLLMENT_OPERATOR_DATABASE_URL` in the operator environment. Existing production provisioning and SMTP deployment checks remain separate.
+
+### M9.3 web console boundary
+
+The console uses a separate operator sign-in route and a private allowlist of dedicated Supabase Auth accounts. Every directory or decision RPC checks the live allowlist, current AAL2 Auth session and verified TOTP factor. An active tenant member or the report worker cannot use the console. The web process uses the ordinary caller-key Supabase client and receives no management database credentials. Operator routes return private no-store responses, and directory search terms are submitted through Server Actions rather than URLs. The service worker's private data rules still apply.

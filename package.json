@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test:staff-ui": "node scripts/test-staff-ui.mjs",
+    "workspace:enrollment": "node scripts/workspace-enrollment.mjs",
     "workspace:plan": "node scripts/workspace-plan.mjs",
     "demo:leads": "node scripts/demo-leads.mjs",
     "test:demo-db": "node scripts/test-demo-requests.mjs",

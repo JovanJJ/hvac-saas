@@ -4,13 +4,13 @@ This guide describes the implemented application as of 26 November 2026. UI labe
 
 ## Access today and planned changes (3 December 2026)
 
-Email verification creates a personal identity. The current onboarding screen offers workspace creation to a verified user. Completing it grants ownership **of that newly created company**. An employee who instead accepts the employer's invitation gets the role on that invitation. The team form defaults to technician but also offers owner. When diagnosing unexpected access, compare the selected company and the member's role in that company. Access to the employer's office records as a technician in that same company is a defect.
+Email verification creates a personal identity. A verified user can request a workspace. Operator approval provisions the company and grants the applicant ownership of that company. An employee who accepts the employer's invitation gets the role on that invitation. The team form defaults to technician and also offers coordinator. When diagnosing unexpected access, compare the selected company and the member's role in that company. Access to the employer's office records as a technician in that same company is a defect.
 
 The baseline below describes the existing workflow. A Solo owner can already assign a visit to themselves and enter findings on the phone. Team invitations currently give the owner a link to copy, and Today already displays the site address. Solo/TIM seat enforcement, automatic self-assignment, email delivery of team invitations, the directions button and platform enrollment controls are **planned**. See [the product rules](SPEC.md#workspace-plans-and-permissions) and [the implementation prompts](DEVELOPMENT_GUIDE.md#7-access-packages-and-field-delivery).
 
 ## Start with the business workflow
 
-1. Register at `/sign-up`, confirm your email, sign in and choose **Vodim svoj servis** to create your company workspace. If invited as an employee, reopen the invitation or choose **Pridružujem se timu** for joining instructions.
+1. Register at `/sign-up`, confirm your email, sign in and choose **Vodim svoj servis** to request a company workspace and select Solo or TIM. Open it after operator approval. If invited as an employee, reopen the invitation or choose **Pridružujem se timu** for joining instructions.
 2. In **Klijenti**, create the customer. In **Lokacije**, create their site, address and time zone. In **Sistemi**, add the equipment at that site. Alternatively, import a reviewed equipment spreadsheet after creating thade customer and site.
 3. In **Tim**, invite colleagues and have them accept the invitation using the matching confirmed email account. Registration alone does not assign visits.
 4. Create a visit, select its site and systems, set its date/time and assign the people doing the work. For a solo business, assign yourself.
@@ -43,7 +43,7 @@ All staff work belongs to the currently selected company. If a technician sees *
 | `/sign-in` — sign-in | Sign in with a confirmed account. Owners/coordinators land in **Kancelarija**, technicians in **Danas**; accounts without membership go to onboarding. |
 | `/forgot-password` | Request a password recovery email. |
 | `/reset-password` | Set a new password using an authorized recovery session. |
-| `/onboarding` | Choose **Vodim svoj servis** to set up a company or **Pridružujem se timu** for invitation instructions. A new company starts with an empty register. |
+| `/onboarding` | Choose **Vodim svoj servis** to request a company and select Solo or TIM. Return to see **Čeka odobrenje**, **Odobren** or **Odbijen**. Choose **Pridružujem se timu** for invitation instructions. An approved company starts with an empty register. |
 | `/account` | See your active company memberships, select the company you want to work in and access account/session controls. Company selection does not grant extra permissions. |
 | `/invite/[token]` | Accept a still-valid team invitation using the invited confirmed email account. Existing accounts sign in; new users register/confirm first. Accepting does not automatically assign a visit. |
 | `/settings/workspace` | Owner reviews/edits the company name and time zone. Company identity changes affect future work, not previously issued report snapshots. The owner can also see the company plan and authorized seat limit under **Plan firme**. |

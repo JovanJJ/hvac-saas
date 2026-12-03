@@ -12,6 +12,9 @@ await withDatabase(async (db) => {
   for (const file of [
     "identity_access.sql",
     "workspace_commands.sql",
+    "workspace_enrollment.sql",
+    "operator_workspace_directory.sql",
+    "operator_console.sql",
     "workspace_plan_changes.sql",
     "register_schedule.sql",
     "equipment_register.sql",
