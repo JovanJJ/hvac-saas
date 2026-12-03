@@ -1,4 +1,5 @@
 "use server";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireWorkspace } from "@/features/workspaces/dal";
@@ -42,21 +43,24 @@ export async function saveOperation(
       data[name] = value;
     }
   }
+  const startNow = parsed.data.kind === "visit" && form.get("startNow") === "yes";
   if (parsed.data.kind === "visit") {
-    data.members = form
-      .getAll("members")
-      .filter((v): v is string => typeof v === "string");
+    if (!startNow) {
+      data.members = form.getAll("members").filter((v): v is string => typeof v === "string");
+    }
     data.systems = form
       .getAll("systems")
       .filter((v): v is string => typeof v === "string");
   }
   const client = await createSupabaseServerClient();
-  const { error } = await client.rpc("save_operation", {
+  const args = {
     p_organization_id: context.workspace.organization.id,
     p_operation_id: parsed.data.operationId,
-    p_kind: parsed.data.kind,
     p_data: data,
-  });
+  };
+  const { data: visitId, error } = startNow
+    ? await client.rpc("start_solo_visit", args)
+    : await client.rpc("save_operation", { ...args, p_kind: parsed.data.kind });
   if (error)
     return {
       message:
@@ -64,7 +68,9 @@ export async function saveOperation(
           ? "Oznaka već postoji na ovoj lokaciji."
           : error.message === "operation_conflict"
             ? "Ovaj zahtev je već sačuvan sa drugim podacima. Osvežite stranicu za novi unos."
-            : "Proverite obavezna polja, vremenski period i izbor sistema i članova tima.",
+            : error.message === "time_zone_changed"
+              ? "Vremenska zona lokacije je promenjena. Osvežite stranicu."
+              : "Proverite obavezna polja, vremenski period i izbor sistema i članova tima.",
     };
   for (const path of [
     "/customers",
@@ -76,5 +82,6 @@ export async function saveOperation(
     "/visits/new",
   ])
     revalidatePath(path);
+  if (startNow && visitId) redirect(`/visits/${visitId}`);
   return { success: true, message: "Sačuvano." };
 }

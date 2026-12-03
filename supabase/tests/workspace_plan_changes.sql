@@ -1,6 +1,8 @@
 -- Run inside the disposable fixture transaction.
 do $$ begin execute format('grant hvac_plan_operator to %I', current_user); end $$;
 select set_config('hvac_test.plan_org','a1000000-0000-4000-8000-000000000001',true);
+update hvac_private.workspace_plans set plan='solo',seat_limit=1,version=1
+where organization_id=current_setting('hvac_test.plan_org')::uuid;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000101',true);
 do $$ begin

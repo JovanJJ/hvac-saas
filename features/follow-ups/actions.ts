@@ -22,7 +22,7 @@ const completionSchema = z.object({ note: z.string().trim().min(1).max(2000) });
 const bookingSchema = z.object({
   start: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
   end: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
-  members: z.array(z.string().uuid()).min(1).max(100),
+  members: z.array(z.string().uuid()).max(100),
 });
 export async function manageFollowUp(
   _state: FollowUpState,

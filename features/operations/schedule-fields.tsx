@@ -3,10 +3,12 @@ import { useId } from "react";
 import { FormField } from "@/components/ui/form-field";
 export function ScheduleFields({
   members,
+  autoAssigned = false,
   start = "",
   end = "",
 }: {
   members: { id: string; label: string }[];
+  autoAssigned?: boolean;
   start?: string;
   end?: string;
 }) {
@@ -29,7 +31,7 @@ export function ScheduleFields({
         defaultValue={end}
         required
       />
-      <fieldset>
+      {autoAssigned ? <p>Poseta se dodeljuje vama.</p> : <fieldset>
         <legend>Dodeljeni članovi tima</legend>
         {members.map((member) => (
           <label key={member.id} className="flex items-center gap-3 break-all">
@@ -42,7 +44,7 @@ export function ScheduleFields({
             {member.label}
           </label>
         ))}
-      </fieldset>
+      </fieldset>}
     </>
   );
 }

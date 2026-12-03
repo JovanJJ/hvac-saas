@@ -309,3 +309,8 @@ On the account entry screen, present **Vodim svoj servis** and **Pridružujem se
 ### M9.1 business enrollment
 
 **Vodim svoj servis** opens the verified applicant's request form and decision history. The form asks for the company name, time zone and requested Solo or TIM plan. While the request awaits a decision, the user can refresh its status or accept an employer's invitation. Approved requests offer the standard workspace selection action if membership is still active. Declined requests remain visible and the applicant can submit a new request. Switching workspaces still uses the existing offline transition checks.
+
+
+## M10.1 Solo visit start
+
+The Solo owner lands on **Danas** and can use **Započni posetu** while connected. The form lists active locations with at least one active system. It suggests the current site-local minute and an end about one hour later. Both fields are editable. Selecting another site refreshes the defaults for that timezone. Empty registers link to the next required customer, site or system setup page. Successful submission opens the existing field form with the visit already **U toku**. Advance booking, return booking and the maintenance plan editor omit the assignee picker in Solo. TIM owners and coordinators keep **Kancelarija** as their default, and technicians keep **Danas**.

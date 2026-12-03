@@ -12,6 +12,7 @@ import {
   landingPath,
   requireWorkspace,
   workspaceCookie,
+  workspaceHome,
 } from "./dal";
 import {
   idSchema,
@@ -103,7 +104,7 @@ export async function switchWorkspace(
   revalidatePath("/", "layout");
   const next = form.get("next");
   if (next) redirect(safeDestination(next));
-  redirect(target.role === "technician" ? "/today" : "/office");
+  redirect(await workspaceHome(target));
 }
 export async function updateWorkspace(
   _previous: MutationState,

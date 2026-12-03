@@ -58,6 +58,7 @@ export function safeDestination(value: unknown) {
       "/schedule",
       "/visits/new",
       "/today",
+      "/today/start",
       "/onboarding",
       "/onboarding?intent=business",
       "/onboarding?intent=team",

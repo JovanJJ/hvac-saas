@@ -19,7 +19,9 @@ export function FollowUpForm({
   kind,
   operationId,
   members,
+  autoAssigned,
 }: {
+  autoAssigned?: boolean;
   task: FollowUp;
   kind: FollowUpCommand;
   operationId: string;
@@ -87,7 +89,7 @@ export function FollowUpForm({
             Termin je u zoni {task.timeZone}, za sistem {task.code}. Zakazivanje
             zadržava rok radnje i ostavlja radnju otvorenom.
           </p>
-          <ScheduleFields members={members} />
+          <ScheduleFields members={members} autoAssigned={autoAssigned} />
         </>
       )}
       {kind === "quote_accepted" && (

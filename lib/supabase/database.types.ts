@@ -405,6 +405,10 @@ export type Database = {
         };
         Returns: string;
       };
+      start_solo_visit: {
+        Args: { p_organization_id: string; p_operation_id: string; p_data: unknown };
+        Returns: string;
+      };
       operation_snapshot: {
         Args: { p_organization_id: string };
         Returns: unknown;

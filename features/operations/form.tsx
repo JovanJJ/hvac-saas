@@ -6,6 +6,14 @@ import { ScheduleFields } from "./schedule-fields";
 import { activeRegister } from "./active-register";
 import { saveOperation } from "./actions";
 import type { Snapshot } from "./types";
+function localMinute(timestamp: number, timeZone: string) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone,
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(timestamp).replace(" ", "T");
+}
+
 export function OperationForm({
   kind,
   operationId,
@@ -13,24 +21,38 @@ export function OperationForm({
   members = [],
   initialSiteId,
   initialCustomerId,
+  autoAssigned,
+  startAt,
 }: {
   kind: "customer" | "site" | "system" | "visit";
   operationId: string;
   snapshot: Snapshot;
+  autoAssigned?: boolean;
+  startAt?: number;
   initialSiteId?: string;
   initialCustomerId?: string;
   members?: { membership_id: string; email: string; active: boolean }[];
 }) {
   const snapshot = activeRegister(sourceSnapshot);
+  const sites = kind === "visit"
+    ? snapshot.sites.filter((row) => snapshot.systems.some((system) => system.site_id === row.id))
+    : snapshot.sites;
   const [state, action, pending] = useActionState(saveOperation, {});
   const [site, setSite] = useState(
-    snapshot.sites.find((row) => row.id === initialSiteId)?.id ??
-      snapshot.sites[0]?.id ??
+    sites.find((row) => row.id === initialSiteId)?.id ??
+      sites[0]?.id ??
       "",
   );
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const selected = snapshot.sites.find((row) => row.id === site);
+  const zone = selected?.time_zone;
+  const start = startAt !== undefined && zone ? localMinute(startAt, zone) : "";
+  let end = startAt !== undefined && zone ? localMinute(startAt + 3_600_000, zone) : "";
+  // Across a fall-back transition, keep the editable end later on the site clock.
+  if (startAt !== undefined && zone && end <= start) {
+    end = localMinute(startAt + 7_200_000, zone);
+  }
   const fields =
     kind === "customer"
       ? [
@@ -64,6 +86,7 @@ export function OperationForm({
     >
       <input type="hidden" name="operationId" value={operationId} />
       <input type="hidden" name="kind" value={kind} />
+      {startAt !== undefined && <input type="hidden" name="startNow" value="yes" />}
       {kind === "site" && (
         <SelectField
           label="Klijent"
@@ -92,7 +115,7 @@ export function OperationForm({
           onChange={(event) => setSite(event.target.value)}
           required
         >
-          {snapshot.sites.map((row) => (
+          {sites.map((row) => (
             <option key={row.id} value={row.id}>
               {row.code} · {row.name}
             </option>
@@ -155,7 +178,12 @@ export function OperationForm({
                 </label>
               ))}
           </fieldset>
+          {startAt !== undefined && <input type="hidden" name="timeZone" value={zone} />}
           <ScheduleFields
+            key={startAt === undefined ? undefined : `schedule:${site}`}
+            autoAssigned={autoAssigned}
+            start={start}
+            end={end}
             members={members
               .filter((m) => m.active)
               .map((m) => ({ id: m.membership_id, label: m.email }))}
@@ -170,7 +198,7 @@ export function OperationForm({
         className="button primary"
         disabled={pending || state.success}
       >
-        {pending ? "Čuvanje…" : "Sačuvaj"}
+        {pending ? "Čuvanje…" : startAt === undefined ? "Sačuvaj" : "Započni posetu"}
       </button>
       {state.success && <p>Za sledeći unos osvežite stranicu.</p>}
     </form>

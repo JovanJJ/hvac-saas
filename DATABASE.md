@@ -315,3 +315,7 @@ Migration 064 adds two operator-only directory functions and a private plan proj
 ### M9.3 operator web access
 
 Migration 065 keeps the operator account allowlist private. The browser wrappers require a verified, provisioned Auth identity with a live AAL2 session and verified TOTP factor. Active tenant members and the worker are excluded. The wrappers reuse the existing directory projections and decision transaction. The decision checks the confirmed applicant email, company and requested plan against the locked request before writing the decision and operator identity.
+
+### M10.1 Solo scheduling
+
+Migration 066 resolves the Solo assignee from the active owner membership inside the organization lock. An immediate start inserts the visit, assignee, planned items and operation receipt in one transaction and sets the visit to in progress. The receipt is scoped by organization, actor and operation ID. Changed payloads under the same operation ID conflict. The advance, return and recurrence commands derive the same assignee in Solo. TIM assignment inputs continue through the existing scheduler and plan validation.

@@ -51,7 +51,7 @@ test("register through the UI, confirm the captured email and reach M1b", async 
       .fill("Provera registracije " + mailbox);
     await submitAndApproveWorkspaceFixture(page);
     await expect(
-      page.getByRole("heading", { name: "Kancelarija", exact: true }),
+      page.getByRole("heading", { name: "Danas", exact: true }),
     ).toBeVisible();
     await page.goto("/settings/workspace");
     await expect(page.getByText("Solo", { exact: true })).toBeVisible();

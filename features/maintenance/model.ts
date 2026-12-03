@@ -61,6 +61,7 @@ export type PlanDetail = PlanInput & {
   }[];
 };
 export type EditorOptions = {
+  solo: boolean;
   sites: { id: string; name: string; code: string; timeZone: string }[];
   site: {
     id: string;

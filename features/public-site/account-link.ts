@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { currentUser } from "@/features/auth/dal";
-import { selectedWorkspace } from "@/features/workspaces/dal";
+import { selectedWorkspace, workspaceHome } from "@/features/workspaces/dal";
 
 export type PublicAccountLink = { href: string; label: string };
 
@@ -12,9 +12,8 @@ export const publicAccountLink = cache(async (): Promise<PublicAccountLink | nul
     const { workspace, workspaces } = await selectedWorkspace();
     if (!workspaces.length) return { href: "/onboarding", label: "Izaberite način korišćenja" };
     if (!workspace) return { href: "/account", label: "Izaberi firmu" };
-    return workspace.role === "technician"
-      ? { href: "/today", label: "Danas" }
-      : { href: "/office", label: "Kancelarija" };
+    const href = await workspaceHome(workspace);
+    return { href, label: href === "/today" ? "Danas" : "Kancelarija" };
   } catch {
     // A membership outage must not take the public page down or grant access.
     return { href: "/account", label: "Moj nalog" };

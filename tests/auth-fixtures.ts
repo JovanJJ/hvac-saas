@@ -237,12 +237,13 @@ export async function decideEnrollmentFixture(id: string, decision: "approved" |
 
 export async function submitAndApproveWorkspaceFixture(page: Page) {
   const name = await page.getByLabel("Naziv firme").inputValue();
+  const plan = await page.getByLabel("Željeni plan").inputValue();
   const id = await page.locator('input[name="operationId"]').inputValue();
   await page.getByRole("button", { name: "Pošalji zahtev za firmu", exact: true }).click();
   await expect(page.getByText(/^Čeka odobrenje/)).toBeVisible();
   const approved = await decideEnrollmentFixture(id);
   await page.reload();
   await page.getByRole("button", { name: `Otvori ${name}`, exact: true }).click();
-  await expect(page).toHaveURL(/\/office$/);
+  await expect(page).toHaveURL(plan === "solo" ? /\/today$/ : /\/office$/);
   return approved.organization_id!;
 }

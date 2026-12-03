@@ -19,7 +19,7 @@ async function createWorkspaceUI(page: Page, name: string) {
   await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
   await submitAndApproveWorkspaceFixture(page);
-  await expect(page).toHaveURL(/\/office$/);
+  await expect(page).toHaveURL(/\/today$/);
 }
 async function inviteUI(page: Page, email: string) {
   await enableTimFixture(page);
@@ -157,7 +157,7 @@ test("workspace creation, invite, role changes, revoked access and switching", a
     await page.getByRole("button", { name: "Vodim svoj servis" }).click();
     await page.getByLabel("Naziv firme").fill(`${name} drugi`);
     await submitAndApproveWorkspaceFixture(page);
-    await expect(page).toHaveURL(/\/office$/);
+    await expect(page).toHaveURL(/\/today$/);
     await page.goto("/settings/team");
     await expect(
       page.getByRole("heading", { name: technician.email, exact: true }),

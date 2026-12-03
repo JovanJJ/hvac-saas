@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { requireWorkspace } from "@/features/workspaces/dal";
+import { notFound } from "next/navigation";
+import { requireWorkspace, isSoloOwner } from "@/features/workspaces/dal";
 import { StaffPageHeading } from "@/components/ui/staff-page-heading";
 import { RegisterBreadcrumbs, RegisterTools, registerTitles, createLabels, recordTitle } from "@/features/equipment/register-ui";
 import { randomUUID } from "node:crypto";
-import { operationSnapshot } from "./dal";
+import { operationSnapshot, prepareVisitForm } from "./dal";
 import { OperationForm } from "./form";
 import { ownerRoster } from "@/features/workspaces/dal";
 import type { StaffContext } from "@/features/workspaces/staff-shell";
@@ -45,27 +46,42 @@ export async function RegisterContent({
 export async function SchedulingContent({
   context,
   selection,
+  startNow = false,
 }: {
   context: StaffContext;
   selection?: Promise<{ site?: string }>;
+  startNow?: boolean;
 }) {
   const snapshot = await operationSnapshot();
   const active = activeRegister(snapshot);
   const initial = await selection;
-  const members = await ownerRoster(context.workspace.organization.id);
+  const solo = await isSoloOwner(context.workspace);
+  if (startNow && !solo) notFound();
+  const members = solo ? [] : await ownerRoster(context.workspace.organization.id);
+  const setup = !active.customers.length ? { href: "/customers#new-record", label: "Dodaj klijenta" }
+    : !active.sites.length ? { href: "/sites#new-record", label: "Dodaj lokaciju" }
+    : { href: "/systems#new-record", label: "Dodaj sistem" };
   return (
     <>
-      <h1>Zakaži posetu</h1>
+      {startNow && <Link href="/today">Nazad na Danas</Link>}
+      <h1>{startNow ? "Započni posetu" : "Zakaži posetu"}</h1>
+      {startNow && active.systems.length > 0 && (
+        <p>Izaberite lokaciju i sisteme. Predložen je termin od jednog sata od sadašnjeg lokalnog vremena. Možete promeniti početak i završetak.</p>
+      )}
       {active.systems.length ? (
         <OperationForm
           kind="visit"
-          operationId={randomUUID()}
+          {...prepareVisitForm(startNow)}
           snapshot={snapshot}
           members={members}
+          autoAssigned={solo}
           initialSiteId={initial?.site}
         />
       ) : (
-        <p>Prvo dodajte klijenta, lokaciju i sisteme.</p>
+        <div className="card space-y-4">
+          <p>Za posetu je potreban bar jedan aktivan sistem na lokaciji klijenta.</p>
+          <Link className="button primary" href={setup.href}>{setup.label}</Link>
+        </div>
       )}
     </>
   );

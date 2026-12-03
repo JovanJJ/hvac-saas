@@ -13,6 +13,7 @@ async function confirm(page: Page, user: Awaited<ReturnType<typeof createVerific
 async function createWorkspace(page: Page, name: string) {
   await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
+  await page.getByLabel("Željeni plan").selectOption("tim");
   await submitAndApproveWorkspaceFixture(page);
   await expect(page).toHaveURL(/\/office$/);
   return (await page.context().cookies()).find(cookie => cookie.name.startsWith("teren_workspace_"))!.value;
@@ -46,6 +47,11 @@ test("office overview, role navigation, workspace boundaries and schedule filter
   try {
     await Promise.all([confirm(page, owner), confirm(coordinatorPage, coordinator), confirm(technicianPage, technician), confirm(unassignedPage, unassigned)]);
     organization = await createWorkspace(page, names[0]);
+    await page.goto("/today");
+    await expect(page.getByRole("link", { name: "Započni posetu" })).toHaveCount(0);
+    await page.goto("/today/start");
+    await expect(page.getByRole("heading", { name: "Stranica nije dostupna" })).toBeVisible();
+    await page.goto("/office");
     await expect(page.getByRole("heading", { name: "Dodajte prvu lokaciju da biste zakazali posetu." })).toBeVisible();
     await expect(page.getByRole("link", { name: "Dodaj lokaciju", exact: true })).toHaveAttribute("href", "/sites");
     await expect(page.getByRole("heading", { name: "Čeka pregled · 0" })).toBeVisible();
@@ -56,6 +62,7 @@ test("office overview, role navigation, workspace boundaries and schedule filter
     await page.goto("/account");
     await page.getByRole("button", { name: "Vodim svoj servis", exact: true }).click();
     await page.getByLabel("Naziv firme").fill(names[1]);
+    await page.getByLabel("Željeni plan").selectOption("tim");
     await submitAndApproveWorkspaceFixture(page);
     await expect(page).toHaveURL(/\/office$/);
     const other = (await page.context().cookies()).find(cookie => cookie.name === `teren_workspace_${owner.id}`)!.value;

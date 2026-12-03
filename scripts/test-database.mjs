@@ -22,6 +22,7 @@ await withDatabase(async (db) => {
     "import_preview.sql",
     "import_apply.sql",
     "maintenance_plans.sql",
+    "solo_visit_start.sql",
     "recurring_visits.sql",
     "office_work_queues.sql",
     "handover_billing.sql",

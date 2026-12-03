@@ -26,7 +26,7 @@ export function PlanForm({
     detail
       ? {
           ...detail,
-          members: detail.members.filter((id) =>
+          members: options.solo ? [options.defaultMember] : detail.members.filter((id) =>
             options.staff.some((m) => m.id === id),
           ),
         }
@@ -203,7 +203,12 @@ export function PlanForm({
             </p>
           ))}
         </fieldset>
-        <fieldset className="space-y-3">
+        {options.solo ? (
+          <>
+            <input type="hidden" name="members" value={options.defaultMember} />
+            <p>Posete iz plana dodeljuju se vama.</p>
+          </>
+        ) : <fieldset className="space-y-3">
           <legend>Dodeljeni tim</legend>
           {options.staff.map((m) => (
             <label key={m.id} className="flex items-start gap-3 font-normal">
@@ -230,7 +235,7 @@ export function PlanForm({
               {error}
             </p>
           ))}
-        </fieldset>
+        </fieldset>}
         <FormField
           id={`${id}-from`}
           type="date"

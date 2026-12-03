@@ -56,7 +56,7 @@ test("capture the same isolated fictional visit through schedule, field and offi
     await office.goto("/onboarding?intent=business");
     await office.getByLabel("Naziv firme").fill("Sever servis · izmišljeni podaci");
     await submitAndApproveWorkspaceFixture(office);
-    await expect(office).toHaveURL(/\/office$/);
+    await expect(office).toHaveURL(/\/today$/);
     const org = (await db.query("select organization_id from public.memberships where user_id=$1 and role='owner'", [owner.id])).rows[0].organization_id as string;
     await enableTimFixture(org);
     await office.goto("/settings/team");

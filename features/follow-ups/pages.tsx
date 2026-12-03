@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { ownerRoster } from "@/features/workspaces/dal";
+import { ownerRoster, isSoloOwner } from "@/features/workspaces/dal";
 import { followUps } from "./dal";
 import { FollowUpForm } from "./forms";
 import { taskLabels } from "./model";
@@ -12,7 +12,10 @@ export async function FollowUpDetail({ actionId }: { actionId: string }) {
   const { context, actions } = await followUps();
   const task = actions.find((a) => a.id === actionId);
   if (!task) notFound();
-  const roster = await ownerRoster(context.workspace.organization.id);
+  const [roster, solo] = await Promise.all([
+    ownerRoster(context.workspace.organization.id),
+    isSoloOwner(context.workspace),
+  ]);
   const members = roster
     .filter((m) => m.active)
     .map((m) => ({ id: m.membership_id, label: m.email }));
@@ -102,6 +105,7 @@ export async function FollowUpDetail({ actionId }: { actionId: string }) {
               key={`book:${task.version}`}
               task={task}
               kind="book"
+              autoAssigned={solo}
               members={members}
               operationId={randomUUID()}
             />

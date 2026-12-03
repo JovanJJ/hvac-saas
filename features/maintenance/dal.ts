@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { requireWorkspace, ownerRoster } from "@/features/workspaces/dal";
+import { requireWorkspace, ownerRoster, isSoloOwner } from "@/features/workspaces/dal";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { EditorOptions, PlanDetail, PlanList } from "./model";
 export async function maintenanceList(state: string, page: number) {
@@ -31,21 +31,23 @@ export async function maintenanceEditor(siteId?: string) {
   const context = await requireWorkspace(["owner", "coordinator"]);
   if (siteId && !z.uuid().safeParse(siteId).success) notFound();
   const client = await createSupabaseServerClient();
-  const [result, staff] = await Promise.all([
+  const [result, staff, solo] = await Promise.all([
     client.rpc("maintenance_editor", {
       p_organization_id: context.workspace.organization.id,
       p_site_id: siteId,
     }),
     ownerRoster(context.workspace.organization.id),
+    isSoloOwner(context.workspace),
   ]);
   if (result.error?.code === "42501") notFound();
   if (result.error) throw new Error("Izbor lokacija i sistema nije dostupan.");
   const options = result.data as unknown as Omit<
     EditorOptions,
-    "staff" | "defaultMember" | "today"
+    "staff" | "defaultMember" | "today" | "solo"
   >;
   return {
     ...options,
+    solo,
     staff: staff
       .filter((m) => m.active)
       .map((m) => ({ id: m.membership_id, label: m.email, active: m.active })),

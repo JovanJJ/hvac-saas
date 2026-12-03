@@ -67,10 +67,16 @@ export async function seedDevelopment(db) {
       );
       if (rows.length && rows[0].display_name !== organization.name)
         throw new Error("Seed organization ID collision.");
-      await db.query(
+      const inserted = await db.query(
         "insert into public.organizations(id, display_name) values ($1,$2) on conflict (id) do nothing",
         [organization.id, organization.name],
       );
+      if (inserted.rowCount && seedUsers.filter((user) => user.organization === organization.id).length > 1) {
+        await db.query(
+          "update hvac_private.workspace_plans set plan='tim', seat_limit=5 where organization_id=$1",
+          [organization.id],
+        );
+      }
     }
     for (const user of seedUsers) {
       const { rows } = await db.query(

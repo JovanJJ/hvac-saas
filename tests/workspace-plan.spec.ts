@@ -13,7 +13,7 @@ test("operator plan round trip preserves visits, issued revision and the local f
     await page.goto("/onboarding?intent=business");
     await page.getByLabel("Naziv firme").fill("M8.3 plan " + randomUUID().slice(0, 6));
     await submitAndApproveWorkspaceFixture(page);
-    await expect(page).toHaveURL(/\/office$/);
+    await expect(page).toHaveURL(/\/today$/);
     const org = (await context.cookies()).find(c => c.name === `teren_workspace_${owner.id}`)!.value;
     const fixtureOptions = { organizationId: org, ownerId: owner.id, technicianId: owner.id, systemCount: 1 };
     const issued = await createReportFixture(fixtureOptions);

@@ -334,3 +334,8 @@ where u.id = 'OPERATOR_AUTH_USER_UUID'::uuid
 Open `/operator/sign-in`, sign in as that operator and add the displayed time-based secret to an authenticator app on first use. Enter the six-digit code. Later sign-ins challenge the verified factor. Disabling the console account in the private table takes effect on the next protected request. Browser operator accounts and CLI database logins are provisioned independently.
 
 The **Zahtevi**, **Istorija odluka** and **Pretraga** views page through their results. A request detail names the applicant, company and plan in the confirmation box. Both console and CLI use the same locked decision transaction. The audit records the browser operator as `auth:USER_UUID` and the CLI operator by database login.
+
+
+## M10.1 Solo visit start
+
+Migration 066 adds the authenticated `start_solo_visit` command. Within the organization lock, it requires a verified active Solo owner, validates the active site, customer, systems and submitted site-local times, and reuses the scheduling insert. It records the actual start timestamp and the operation receipt in the same transaction. Matching retries return the original visit ID. The advance, return and maintenance write commands derive the Solo owner membership under the same lock. TIM commands keep their explicit assignment inputs.

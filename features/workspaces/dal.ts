@@ -48,8 +48,17 @@ export async function landingPath() {
   const context = await selectedWorkspace();
   if (!context.workspaces.length) return "/onboarding";
   if (!context.workspace) return "/account";
-  return context.workspace.role === "technician" ? "/today" : "/office";
+  return workspaceHome(context.workspace);
 }
+export async function isSoloOwner(workspace: { role: StaffRole; organization: { id: string } }) {
+  return workspace.role === "owner" &&
+    (await workspacePlan(workspace.organization.id))?.plan === "solo";
+}
+
+export async function workspaceHome(workspace: { role: StaffRole; organization: { id: string } }) {
+  return workspace.role === "technician" || await isSoloOwner(workspace) ? "/today" : "/office";
+}
+
 export async function ownerRoster(organizationId: string) {
   await requireUser();
   const supabase = await createSupabaseServerClient();

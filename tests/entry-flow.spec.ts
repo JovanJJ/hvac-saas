@@ -11,7 +11,7 @@ async function createWorkspace(page: Page, name: string) {
   await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
   await submitAndApproveWorkspaceFixture(page);
-  await expect(page).toHaveURL(/\/office$/);
+  await expect(page).toHaveURL(/\/today$/);
 }
 async function invite(page: Page, email: string, role = "technician") {
   await enableTimFixture(page);
@@ -72,7 +72,7 @@ test("multiple workspaces require choice; deep links and revoked preferences sta
     await page.getByRole("button", { name: "Vodim svoj servis", exact: true }).click();
     await page.getByLabel("Naziv firme").fill(names[1]);
     await submitAndApproveWorkspaceFixture(page);
-    await expect(page).toHaveURL(/\/office$/);
+    await expect(page).toHaveURL(/\/today$/);
     const secondLink = await invite(page, member.email);
     await tech.goto(secondLink);
     await tech.getByRole("button", { name: "Prihvati poziv", exact: true }).click();
@@ -202,7 +202,7 @@ test("M7.1: a technician who owns a separate company keeps employer permissions"
     await tech.getByRole("link", { name: "Vodim svoj servis" }).click();
     await tech.getByLabel("Naziv firme").fill(personal);
     await submitAndApproveWorkspaceFixture(tech);
-    await expect(tech).toHaveURL(/\/office$/);
+    await expect(tech).toHaveURL(/\/today$/);
     await expect(tech.getByText("Vlasnik", { exact: true })).toBeVisible();
     for (const path of ["/customers", "/settings/team", "/settings/exports"]) {
       await tech.goto(path);
@@ -221,7 +221,7 @@ test("M7.1: a technician who owns a separate company keeps employer permissions"
       await expect(tech.getByRole("heading", { name: "Stranica nije dostupna" })).toBeVisible();
     }
     await choose(tech, personal);
-    await expect(tech).toHaveURL(/\/office$/);
+    await expect(tech).toHaveURL(/\/today$/);
     await choose(tech, company);
     await expect(tech).toHaveURL(/\/today$/);
   } finally {
