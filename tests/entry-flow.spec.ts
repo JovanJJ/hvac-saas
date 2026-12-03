@@ -8,7 +8,7 @@ async function confirm(page: Page, fixture: Awaited<ReturnType<typeof createVeri
   await expect(page).toHaveURL(/\/account$/);
 }
 async function createWorkspace(page: Page, name: string) {
-  await page.goto("/onboarding");
+  await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
   await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
   await expect(page).toHaveURL(/\/office$/);
@@ -68,7 +68,7 @@ test("multiple workspaces require choice; deep links and revoked preferences sta
     await tech.getByRole("button", { name: "Prihvati poziv", exact: true }).click();
     await expect(tech).toHaveURL(/\/office$/);
     await page.goto("/account");
-    await page.getByRole("button", { name: "Novi radni prostor", exact: true }).click();
+    await page.getByRole("button", { name: "Vodim svoj servis", exact: true }).click();
     await page.getByLabel("Naziv firme").fill(names[1]);
     await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
     await expect(page).toHaveURL(/\/office$/);
@@ -193,7 +193,15 @@ test("M7.1: a technician who owns a separate company keeps employer permissions"
     await confirm(tech, employee);
     await tech.goto("/office");
     await expect(tech).toHaveURL(/\/onboarding$/);
-    await createWorkspace(tech, personal);
+    await tech.getByRole("link", { name: "Pridružujem se timu" }).click();
+    await expect(tech.getByText(/Zatražite link za poziv/)).toBeVisible();
+    await tech.reload();
+    await expect(tech.getByLabel("Naziv firme")).toHaveCount(0);
+    await tech.getByRole("link", { name: "Izaberite drugi način korišćenja" }).click();
+    await tech.getByRole("link", { name: "Vodim svoj servis" }).click();
+    await tech.getByLabel("Naziv firme").fill(personal);
+    await tech.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
+    await expect(tech).toHaveURL(/\/office$/);
     await expect(tech.getByText("Vlasnik", { exact: true })).toBeVisible();
     for (const path of ["/customers", "/settings/team", "/settings/exports"]) {
       await tech.goto(path);
@@ -218,5 +226,33 @@ test("M7.1: a technician who owns a separate company keeps employer permissions"
   } finally {
     await context.close();
     try { await employee.dispose(); } finally { await employer.dispose(); }
+  }
+});
+
+test("M7.2: reopening an invitation after confirmation in a different browser joins the team", async ({ page, browser, baseURL, viewport }) => {
+  test.setTimeout(90000);
+  const owner = await createVerificationFixture();
+  const employee = await createVerificationFixture();
+  const original = await browser.newContext({ baseURL, viewport });
+  const confirmation = await browser.newContext({ baseURL, viewport });
+  try {
+    await confirm(page, owner);
+    await createWorkspace(page, "M7.2 Poslodavac " + randomUUID().slice(0, 6));
+    const link = await invite(page, employee.email);
+    const signup = await original.newPage();
+    await signup.goto(link);
+    await signup.getByRole("link", { name: "Napravi nalog" }).click();
+    await expect(signup.locator('input[name="next"]')).toHaveValue(new URL(link).pathname);
+
+    const employeePage = await confirmation.newPage();
+    await confirm(employeePage, employee);
+    await expect(employeePage.getByRole("link", { name: "Pridružujem se timu" })).toBeVisible();
+    await employeePage.goto(link);
+    await employeePage.getByRole("button", { name: "Prihvati poziv", exact: true }).click();
+    await expect(employeePage).toHaveURL(/\/today$/);
+  } finally {
+    await original.close();
+    await confirmation.close();
+    try { await employee.dispose(); } finally { await owner.dispose(); }
   }
 });

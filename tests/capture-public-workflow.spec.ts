@@ -53,7 +53,7 @@ test("capture the same isolated fictional visit through schedule, field and offi
     await mkdir("public/primeri", { recursive: true });
     await office.goto(`/auth/confirm?token_hash=${owner.tokenHash}&type=signup`);
     await expect(office).toHaveURL(/\/account$/);
-    await office.goto("/onboarding");
+    await office.goto("/onboarding?intent=business");
     await office.getByLabel("Naziv firme").fill("Sever servis · izmišljeni podaci");
     await office.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
     await expect(office).toHaveURL(/\/office$/);

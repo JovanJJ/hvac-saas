@@ -11,6 +11,7 @@ import {
   hashInvitation,
   landingPath,
   onboardingCookie,
+  requireWorkspace,
   workspaceCookie,
 } from "./dal";
 import {
@@ -30,6 +31,8 @@ function databaseFailure(error: {
   code?: string;
   message?: string;
 }): MutationState {
+  if (error.message === "explicit_owner_promotion_required")
+    return fail("Za dodelu vlasništva koristite posebnu potvrdu.");
   if (error.message === "last_active_owner")
     return fail("Radni prostor mora imati najmanje jednog aktivnog vlasnika.");
   if (error.message === "invitation_email_mismatch")
@@ -66,7 +69,7 @@ export async function beginOnboarding(form: FormData) {
     ...authCookieOptions(),
     maxAge: 60 * 60 * 24 * 30,
   });
-  redirect("/onboarding");
+  redirect("/onboarding?intent=business");
 }
 export async function createWorkspace(
   _previous: MutationState,
@@ -219,4 +222,25 @@ export async function updateMember(
   if (error) return databaseFailure(error);
   revalidatePath("/", "layout");
   return { status: "success", message: "Članstvo je sačuvano." };
+}
+
+export async function promoteOwner(
+  _previous: MutationState,
+  form: FormData,
+): Promise<MutationState> {
+  const { workspace } = await requireWorkspace(["owner"]);
+  const parsed = memberSchema.pick({ membershipId: true, version: true }).safeParse(Object.fromEntries(form));
+  if (!parsed.success || form.get("confirmOwner") !== "yes")
+    return fail("Potvrdite dodelu vlasništva i pokušajte ponovo.");
+  const { membershipId, version } = parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("promote_workspace_owner", {
+    p_organization_id: workspace.organization.id,
+    p_membership_id: membershipId,
+    p_version: version,
+    p_confirmed: true,
+  });
+  if (error) return databaseFailure(error);
+  revalidatePath("/", "layout");
+  return { status: "success", message: "Vlasništvo je dodeljeno." };
 }

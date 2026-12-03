@@ -1,5 +1,5 @@
+import { businessSetup, joinTeam, WorkspaceEntryOptions } from "@/features/workspaces/entry-options";
 import Link from "next/link";
-import { DeviceCleanupControl } from "@/features/offline/lifecycle-control";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { AuthForm } from "./auth-form";
@@ -63,6 +63,13 @@ export async function AuthScreen({
         </p>
       )}
       {notice}
+      {mode === "sign-up" && !nextPath.startsWith("/invite/") && (
+        <>
+          <WorkspaceEntryOptions registration />
+          {nextPath === businessSetup && <p>Vodim svoj servis. Posle potvrde imejla unesite podatke firme.</p>}
+          {nextPath === joinTeam && <p>Pridružujem se timu. Zatražite link za poziv od vlasnika firme i otvorite ga nakon potvrde imejla.</p>}
+        </>
+      )}
       <AuthForm mode={mode} configured={configured} nextPath={nextPath} />
       {mode === "sign-up" && <p className="auth-account-note">Pravljenje naloga ne pokreće probni period niti plaćenu pretplatu. Potvrdite imejl adresu pre prijave.</p>}
       <LegalLinks />
@@ -115,7 +122,6 @@ export async function AuthScreen({
           <Link href="/forgot-password">Zatraži novi link</Link>
         )}
       </nav>
-      {mode !== "sign-up" && <DeviceCleanupControl />}
       {process.env.NODE_ENV === "development" && (
         <Link
           href="/preview"

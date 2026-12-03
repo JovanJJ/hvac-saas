@@ -11,6 +11,7 @@ import {
   InvitationForm,
   MemberForm,
   RevokeInvitationForm,
+  PromoteOwnerForm,
 } from "@/features/workspaces/forms";
 import type { StaffRole } from "@/lib/supabase/database.types";
 import { roleLabels } from "@/features/workspaces/validation";
@@ -41,6 +42,7 @@ async function TeamContent({ context }: { context: StaffContext }) {
                 {member.active ? "Aktivno" : "Opozvano"}
               </p>
               <MemberForm organizationId={organizationId} member={member} />
+              {member.active && member.role !== "owner" && <PromoteOwnerForm member={member} />}
             </article>
           ))}
         </div>
@@ -60,7 +62,9 @@ async function TeamContent({ context }: { context: StaffContext }) {
                     ? "Prihvaćen"
                     : invitation.expired
                       ? "Istekao"
-                      : "Čeka prihvatanje"}
+                      : invitation.role === "owner"
+                        ? "Stari poziv za vlasnika · zamenite poziv"
+                        : "Čeka prihvatanje"}
               </p>
               <p className="text-sm">
                 Važi do:{" "}
@@ -79,7 +83,7 @@ async function TeamContent({ context }: { context: StaffContext }) {
                   <InvitationForm
                     organizationId={organizationId}
                     email={invitation.email}
-                    role={invitation.role as StaffRole}
+                    role={invitation.role === "coordinator" ? "coordinator" : "technician"}
                     {...newInvitation()}
                   />
                 </div>

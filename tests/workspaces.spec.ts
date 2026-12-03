@@ -16,7 +16,7 @@ async function confirm(
   await expect(page).toHaveURL(/\/account$/);
 }
 async function createWorkspaceUI(page: Page, name: string) {
-  await page.goto("/onboarding");
+  await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
   await page
     .getByRole("button", { name: "Napravi radni prostor", exact: true })
@@ -29,6 +29,8 @@ async function inviteUI(page: Page, email: string) {
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Pozovi novu osobu" }) });
   await form.getByLabel("Email nove osobe").fill(email);
+  await expect(form.getByLabel("Uloga", { exact: true })).toHaveValue("technician");
+  await expect(form.locator('option[value="owner"]')).toHaveCount(0);
   await form
     .getByRole("button", { name: "Napravi poziv", exact: true })
     .click();
@@ -146,7 +148,7 @@ test("workspace creation, invite, role changes, revoked access and switching", a
     await page.getByRole("button", { name: "Sačuvaj podatke" }).click();
     await expect(page.getByText("Podaci firme su sačuvani.")).toBeVisible();
     await page.goto("/account");
-    await page.getByRole("button", { name: "Novi radni prostor" }).click();
+    await page.getByRole("button", { name: "Vodim svoj servis" }).click();
     await page.getByLabel("Naziv firme").fill(`${name} drugi`);
     await page
       .getByRole("button", { name: "Napravi radni prostor", exact: true })
@@ -182,6 +184,16 @@ test("workspace creation, invite, role changes, revoked access and switching", a
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    const returning = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: technician.email, exact: true }),
+    }).filter({ has: page.getByRole("combobox", { name: "Stanje članstva" }) });
+    await returning.getByLabel("Stanje članstva").selectOption("true");
+    await returning.getByRole("button", { name: "Sačuvaj članstvo" }).click();
+    await expect(returning.getByText("Koordinator · Aktivno")).toBeVisible();
+    await returning.getByText("Dodeli vlasništvo", { exact: true }).click();
+    await returning.getByRole("checkbox", { name: "Potvrđujem dodelu vlasništva" }).check();
+    await returning.getByRole("button", { name: "Potvrdi dodelu vlasništva" }).click();
+    await expect(returning.getByText("Vlasnik · Aktivno")).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath("team.png"),
       fullPage: true,
@@ -244,17 +256,14 @@ test("direct API retries, cross-tenant denial and simultaneous owner demotion", 
     });
     expect(denied.error?.code).toBe("42501");
     const token = digest(randomBytes(32).toString("base64url"));
-    expect(
-      (
-        await a.rpc("create_workspace_invitation", {
-          p_organization_id: target,
-          p_operation_id: randomUUID(),
-          p_email: second.email,
-          p_role: "owner",
-          p_token_hash: token,
-        })
-      ).error,
-    ).toBeNull();
+    const invitation = {
+      p_organization_id: target,
+      p_operation_id: randomUUID(),
+      p_email: second.email,
+      p_token_hash: token,
+    };
+    expect((await a.rpc("create_workspace_invitation", { ...invitation, p_role: "owner" })).error?.code).toBe("22023");
+    expect((await a.rpc("create_workspace_invitation", { ...invitation, p_role: "coordinator" })).error).toBeNull();
     const accepts = await Promise.all([
       b.rpc("accept_workspace_invitation", { p_token_hash: token }),
       b.rpc("accept_workspace_invitation", { p_token_hash: token }),
@@ -272,6 +281,23 @@ test("direct API retries, cross-tenant denial and simultaneous owner demotion", 
     const m2 = roster.data.find(
       (row: { user_id: string }) => row.user_id === second.id,
     );
+    const promotion = {
+      p_organization_id: target,
+      p_membership_id: m2.membership_id,
+      p_version: m2.version,
+      p_confirmed: true,
+    };
+    expect((await b.rpc("promote_workspace_owner", promotion)).error?.code).toBe("42501");
+    expect((await a.rpc("promote_workspace_owner", { ...promotion, p_confirmed: false })).error?.code).toBe("22023");
+    expect((await a.rpc("update_workspace_member", {
+      p_organization_id: target,
+      p_membership_id: m2.membership_id,
+      p_role: "owner",
+      p_active: true,
+      p_version: m2.version,
+    })).error?.message).toBe("explicit_owner_promotion_required");
+    expect((await a.rpc("promote_workspace_owner", promotion)).error).toBeNull();
+    m2.version += 1;
     const demote = (
       c: ReturnType<typeof client>,
       m: { membership_id: string; version: number },

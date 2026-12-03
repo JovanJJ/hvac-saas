@@ -8,6 +8,7 @@ import {
   createInvitation,
   createWorkspace,
   revokeInvitation,
+  promoteOwner,
   switchWorkspace,
   updateMember,
   updateWorkspace,
@@ -47,7 +48,7 @@ function RoleSelect({
 }) {
   return (
     <SelectField label="Uloga" name={name} defaultValue={value}>
-      {Object.entries(roleLabels).map(([role, label]) => (
+      {Object.entries(roleLabels).filter(([role]) => role !== "owner" || value === "owner").map(([role, label]) => (
         <option key={role} value={role}>
           {label}
         </option>
@@ -165,7 +166,7 @@ export function InvitationForm({
   operationId: string;
   token: string;
   email?: string;
-  role?: StaffRole;
+  role?: Exclude<StaffRole, "owner">;
 }) {
   const [state, action, pending] = useActionState(
     createInvitation,
@@ -180,7 +181,7 @@ export function InvitationForm({
       {email ? (
         <>
           <input type="hidden" name="email" value={email} />
-          <input type="hidden" name="role" value={role} />
+          <RoleSelect value={role} />
         </>
       ) : (
         <>
@@ -270,7 +271,7 @@ export function MemberForm({
       <input type="hidden" name="membershipId" value={member.membership_id} />
       <input type="hidden" name="version" value={member.version} />
       <div className="form-grid">
-        <RoleSelect value={member.role as StaffRole} />
+        <RoleSelect value={member.role === "owner" && !member.active ? "technician" : member.role as StaffRole} />
         <SelectField
           label="Stanje članstva"
           name="active"
@@ -285,6 +286,28 @@ export function MemberForm({
     </form>
   );
 }
+export function PromoteOwnerForm({ member }: {
+  member: { membership_id: string; email: string; version: number };
+}) {
+  const [state, action, pending] = useActionState(promoteOwner, initialMutationState);
+  return (
+    <details className="my-4">
+      <summary className="cursor-pointer">Dodeli vlasništvo</summary>
+      <form action={action} className="mt-3 space-y-3">
+        <input type="hidden" name="membershipId" value={member.membership_id} />
+        <input type="hidden" name="version" value={member.version} />
+        <p className="break-all">{member.email} dobija pravo da upravlja članovima tima i podešavanjima firme.</p>
+        <label className="flex items-start gap-2">
+          <input className="mt-1 size-4 min-h-0" type="checkbox" name="confirmOwner" value="yes" required />
+          Potvrđujem dodelu vlasništva
+        </label>
+        <Submit pending={pending}>Potvrdi dodelu vlasništva</Submit>
+        <Feedback state={state} />
+      </form>
+    </details>
+  );
+}
+
 export function AcceptInvitationForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(
     acceptInvitation,

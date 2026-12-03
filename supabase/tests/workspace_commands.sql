@@ -94,3 +94,37 @@ do $$ begin
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+
+-- Seed a pending owner invitation as it existed before M7.3.
+insert into hvac_private.invitations(id,organization_id,email,role,token_hash,created_by)
+values(gen_random_uuid(),'a1000000-0000-4000-8000-000000000001','owner.b@hvac.example.invalid','owner',repeat('c',64),'a1000000-0000-4000-8000-000000000101');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000101',true);
+do $$ begin
+  if not exists(select 1 from public.workspace_invitations('a1000000-0000-4000-8000-000000000001') where role='owner') then
+    raise exception 'Issuer cannot see blocked legacy invitation';
+  end if;
+  perform public.promote_workspace_owner(r.org, r.membership_id, r.version, true)
+  from (
+    select 'a1000000-0000-4000-8000-000000000001'::uuid as org, membership_id, version
+    from public.workspace_roster('a1000000-0000-4000-8000-000000000001')
+    where user_id='a1000000-0000-4000-8000-000000000102'
+  ) r;
+end $$;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000102',true);
+do $$ begin
+  if exists(select 1 from public.workspace_invitations('a1000000-0000-4000-8000-000000000001') where role='owner') then
+    raise exception 'Blocked invitation was shown to a different owner';
+  end if;
+end $$;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000103',true);
+do $$ begin
+  if exists(select 1 from public.lookup_workspace_invitation(repeat('c',64))) then
+    raise exception 'Legacy owner invitation still previews';
+  end if;
+  begin
+    perform public.accept_workspace_invitation(repeat('c',64));
+    raise exception 'Legacy owner invitation granted ownership';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;

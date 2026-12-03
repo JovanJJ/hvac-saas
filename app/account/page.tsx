@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import { Suspense } from "react";
 import { accountWorkspaces, requireUser } from "@/features/auth/dal";
 import { signOut } from "@/features/auth/actions";
 import { AuthLoading } from "@/features/auth/auth-screen";
 import { beginOnboarding } from "@/features/workspaces/actions";
+import { WorkspaceEntryOptions } from "@/features/workspaces/entry-options";
 import { WorkspaceChoice } from "@/features/workspaces/workspace-choice";
 import { safeDestination } from "@/features/auth/validation";
 import { AuthShell } from "@/features/auth/auth-screen";
@@ -43,18 +43,14 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
       ) : (
         <div className="card">
           <h3>Još nemate radni prostor</h3>
-          <p>
-            Napravite prostor svoje firme. Ako vas je firma pozvala, otvorite link iz poziva i koristite pozvanu imejl adresu.
-          </p>
-          <Link href="/onboarding" className="button primary mt-4">
-            Napravi radni prostor
-          </Link>
+          <p>Ako ste već dobili poziv, ponovo otvorite originalni link da biste se pridružili timu.</p>
+          <WorkspaceEntryOptions />
         </div>
       )}
       {!!workspaces.length && <form action={beginOnboarding} data-offline-boundary="switch" className="mt-6">
         <input type="hidden" name="operationId" value={randomUUID()} />
         <button className="button secondary" type="submit">
-          Novi radni prostor
+          Vodim svoj servis
         </button>
       </form>}
       <form action={signOut} data-offline-boundary="discard" className="mt-5">

@@ -10,7 +10,7 @@ The baseline below describes the existing workflow. A Solo owner can already ass
 
 ## Start with the business workflow
 
-1. Register at `/sign-up`, confirm your email, sign in and create your company workspace.
+1. Register at `/sign-up`, confirm your email, sign in and choose **Vodim svoj servis** to create your company workspace. If invited as an employee, reopen the invitation or choose **Pridružujem se timu** for joining instructions.
 2. In **Klijenti**, create the customer. In **Lokacije**, create their site, address and time zone. In **Sistemi**, add the equipment at that site. Alternatively, import a reviewed equipment spreadsheet after creating thade customer and site.
 3. In **Tim**, invite colleagues and have them accept the invitation using the matching confirmed email account. Registration alone does not assign visits.
 4. Create a visit, select its site and systems, set its date/time and assign the people doing the work. For a solo business, assign yourself.
@@ -43,11 +43,11 @@ All staff work belongs to the currently selected company. If a technician sees *
 | `/sign-in` — sign-in | Sign in with a confirmed account. Owners/coordinators land in **Kancelarija**, technicians in **Danas**; accounts without membership go to onboarding. |
 | `/forgot-password` | Request a password recovery email. |
 | `/reset-password` | Set a new password using an authorized recovery session. |
-| `/onboarding` | Create the first company workspace when you have no active membership. A new company starts with an empty register. |
+| `/onboarding` | Choose **Vodim svoj servis** to set up a company or **Pridružujem se timu** for invitation instructions. A new company starts with an empty register. |
 | `/account` | See your active company memberships, select the company you want to work in and access account/session controls. Company selection does not grant extra permissions. |
 | `/invite/[token]` | Accept a still-valid team invitation using the invited confirmed email account. Existing accounts sign in; new users register/confirm first. Accepting does not automatically assign a visit. |
 | `/settings/workspace` | Owner reviews/edits the company name and time zone. Company identity changes affect future work, not previously issued report snapshots. |
-| `/settings/team` | Owner manages invitations, roles and active memberships. Copy/deliver invitation links using the provided controls; creating a link is not evidence that an email was delivered. |
+| `/settings/team` | Invite a technician or explicitly select coordinator. To make an active member a co-owner, open **Dodeli vlasništvo** on their card and confirm. Replace a blocked legacy owner invite with a staff invite, then promote the member after they join. |
 | `/privatnost`, `/uslovi` | Read the legal drafts in the permitted development context. Unapproved legal content remains unavailable in production until publication requirements are met. |
 | `/preview` | Development-only, resettable fictional journey for RN-2026-0142. Not accessible in a production build and not connected to the real register. |
 

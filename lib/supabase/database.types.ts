@@ -445,6 +445,15 @@ export type Database = {
         Args: { p_organization_id: string; p_invitation_id: string };
         Returns: undefined;
       };
+      promote_workspace_owner: {
+        Args: {
+          p_organization_id: string;
+          p_membership_id: string;
+          p_version: number;
+          p_confirmed: boolean;
+        };
+        Returns: undefined;
+      };
       update_workspace_member: {
         Args: {
           p_organization_id: string;

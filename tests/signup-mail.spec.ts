@@ -43,7 +43,7 @@ test("register through the UI, confirm the captured email and reach M1b", async 
     ).toBeVisible();
     await expect(page.getByText("Još nemate radni prostor")).toBeVisible();
     await page
-      .getByRole("link", { name: "Napravi radni prostor", exact: true })
+      .getByRole("link", { name: "Vodim svoj servis", exact: true })
       .click();
     await page
       .getByLabel("Naziv firme")

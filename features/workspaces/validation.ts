@@ -29,7 +29,7 @@ export const inviteSchema = z.object({
   organizationId: idSchema,
   operationId: idSchema,
   email: emailSchema,
-  role: roleSchema,
+  role: z.enum(["technician", "coordinator"]),
   token: tokenSchema,
 });
 export const memberSchema = z.object({

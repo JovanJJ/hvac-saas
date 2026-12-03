@@ -12,7 +12,7 @@ test("office/schedule failures preserve navigation, filters and retry recovery",
     await request.get(`${proxy}/__test/fail`);
     await page.goto(`/auth/confirm?token_hash=${user.tokenHash}&type=signup`);
     await expect(page).toHaveURL(/\/account$/);
-    await page.goto("/onboarding");
+    await page.goto("/onboarding?intent=business");
     await page.getByLabel("Naziv firme").fill(`UX09 Greška ${randomUUID().slice(0, 8)}`);
     await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Kancelarija", exact: true })).toBeVisible();

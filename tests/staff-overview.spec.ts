@@ -11,7 +11,7 @@ async function confirm(page: Page, user: Awaited<ReturnType<typeof createVerific
   await expect(page).toHaveURL(/\/account$/);
 }
 async function createWorkspace(page: Page, name: string) {
-  await page.goto("/onboarding");
+  await page.goto("/onboarding?intent=business");
   await page.getByLabel("Naziv firme").fill(name);
   await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
   await expect(page).toHaveURL(/\/office$/);
@@ -54,7 +54,7 @@ test("office overview, role navigation, workspace boundaries and schedule filter
       await db.query("insert into public.memberships(id,organization_id,user_id,role) values($1,$2,$3,$4)", [memberIds[index], organization, user.id, index === 0 ? "coordinator" : "technician"]);
     }
     await page.goto("/account");
-    await page.getByRole("button", { name: "Novi radni prostor", exact: true }).click();
+    await page.getByRole("button", { name: "Vodim svoj servis", exact: true }).click();
     await page.getByLabel("Naziv firme").fill(names[1]);
     await page.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
     await expect(page).toHaveURL(/\/office$/);

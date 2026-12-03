@@ -10,7 +10,7 @@ export const publicAccountLink = cache(async (): Promise<PublicAccountLink | nul
   if (!(await currentUser())) return null;
   try {
     const { workspace, workspaces } = await selectedWorkspace();
-    if (!workspaces.length) return { href: "/onboarding", label: "Napravi radni prostor" };
+    if (!workspaces.length) return { href: "/onboarding", label: "Izaberite način korišćenja" };
     if (!workspace) return { href: "/account", label: "Izaberi firmu" };
     return workspace.role === "technician"
       ? { href: "/today", label: "Danas" }

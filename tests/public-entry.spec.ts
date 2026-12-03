@@ -59,7 +59,7 @@ for (const [email, label, destination] of [
   ["owner.a@hvac.example.invalid", "Kancelarija", "/office"],
   ["owner.b@hvac.example.invalid", "Kancelarija", "/office"],
   ["technician.a@hvac.example.invalid", "Danas", "/today"],
-  ["unassigned@hvac.example.invalid", "Napravi radni prostor", "/onboarding"],
+  ["unassigned@hvac.example.invalid", "Izaberite način korišćenja", "/onboarding"],
 ]) {
   test(`signed-in public shortcut for ${email}`, async ({ page }, testInfo) => {
     test.skip(!process.env.SEED_PASSWORD || !process.env.NEXT_PUBLIC_SUPABASE_URL, "Requires fictional development seed identities.");
