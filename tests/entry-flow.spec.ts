@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID, createHash } from "node:crypto";
-import { createVerificationFixture } from "./auth-fixtures";
+import { createVerificationFixture, enableTimFixture } from "./auth-fixtures";
 import { createReportFixture } from "./report-fixture";
 
 async function confirm(page: Page, fixture: Awaited<ReturnType<typeof createVerificationFixture>>) {
@@ -14,6 +14,7 @@ async function createWorkspace(page: Page, name: string) {
   await expect(page).toHaveURL(/\/office$/);
 }
 async function invite(page: Page, email: string, role = "technician") {
+  await enableTimFixture(page);
   await page.goto("/settings/team");
   const form = page.locator("section").filter({ has: page.getByRole("heading", { name: "Pozovi novu osobu" }) });
   await form.getByLabel("Email nove osobe").fill(email);

@@ -31,6 +31,10 @@ function databaseFailure(error: {
   code?: string;
   message?: string;
 }): MutationState {
+  if (error.message === "tim_plan_required")
+    return fail("Pozivi i upravljanje timom dostupni su uz TIM plan.");
+  if (error.message === "workspace_capacity_reached")
+    return fail("Nema slobodnih mesta. Proverite aktivne članove i rezervisane pozive.");
   if (error.message === "explicit_owner_promotion_required")
     return fail("Za dodelu vlasništva koristite posebnu potvrdu.");
   if (error.message === "last_active_owner")

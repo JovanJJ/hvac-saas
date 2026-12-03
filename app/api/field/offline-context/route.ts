@@ -9,17 +9,21 @@ export async function GET() {
     );
   const client = await createSupabaseServerClient();
   const checkedAt = Date.now();
-  const { data: assignments, error } = await client.rpc(
-    "offline_assignment_ids",
+  const { data: context, error } = await client.rpc(
+    "offline_workspace_context",
     { p_organization_id: identity.organizationId },
   );
-  if (error)
+  if (error || !context)
     return Response.json(
       { error: "identity_unavailable" },
-      { status: error.code === "42501" ? 401 : 503, headers: offlineHeaders },
+      { status: error?.code === "42501" ? 401 : 503, headers: offlineHeaders },
     );
   return Response.json(
-    { identity, assignments, checkedAt },
+    {
+      identity: { ...identity, plan: context.plan, planVersion: context.planVersion },
+      assignments: context.assignments,
+      checkedAt,
+    },
     { headers: offlineHeaders },
   );
 }

@@ -6,6 +6,8 @@ import {
   newInvitation,
   ownerInvitations,
   ownerRoster,
+  workspacePlan,
+  workspaceSeats,
 } from "@/features/workspaces/dal";
 import {
   InvitationForm,
@@ -17,13 +19,31 @@ import type { StaffRole } from "@/lib/supabase/database.types";
 import { roleLabels } from "@/features/workspaces/validation";
 async function TeamContent({ context }: { context: StaffContext }) {
   const organizationId = context.workspace.organization.id;
-  const [members, invitations] = await Promise.all([
+  const plan = await workspacePlan(organizationId);
+  if (plan?.plan !== "tim") return (
+    <>
+      <h1>Tim i pozivi</h1>
+      <p>{plan?.plan === "solo" ? "Pozivi i upravljanje timom dostupni su uz TIM plan." : "Plan firme trenutno nije dostupan."}</p>
+    </>
+  );
+  const [members, invitations, seats] = await Promise.all([
     ownerRoster(organizationId),
     ownerInvitations(organizationId),
+    workspaceSeats(organizationId),
   ]);
   return (
     <>
       <h1>Tim i pozivi</h1>
+      <section className="card mt-6">
+        <h2>Mesta u timu</h2>
+        {seats ? (
+          <dl>
+            <dt>Aktivni članovi</dt><dd>{seats.active_count}</dd>
+            <dt>Rezervisana mesta</dt><dd>{seats.reserved_count}</dd>
+            <dt>Slobodna mesta</dt><dd>{seats.free_count} od {seats.seat_limit}</dd>
+          </dl>
+        ) : <p role="status">Broj mesta trenutno nije dostupan.</p>}
+      </section>
       <section className="card mt-6">
         <h2>Pozovi novu osobu</h2>
         <p className="text-sm text-[#60716c]">

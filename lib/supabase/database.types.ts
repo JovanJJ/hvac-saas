@@ -191,6 +191,10 @@ export type Database = {
         };
         Returns: string;
       };
+      offline_workspace_context: {
+        Args: { p_organization_id: string };
+        Returns: { assignments: string[]; plan: "solo" | "tim"; planVersion: number };
+      };
       offline_assignment_ids: {
         Args: { p_organization_id: string };
         Returns: string[];
@@ -463,6 +467,14 @@ export type Database = {
           p_version: number;
         };
         Returns: undefined;
+      };
+      workspace_seats: {
+        Args: { p_organization_id: string };
+        Returns: { active_count: number; reserved_count: number; free_count: number; seat_limit: number }[];
+      };
+      workspace_plan: {
+        Args: { p_organization_id: string };
+        Returns: { plan: "solo" | "tim"; seat_limit: number; version: number }[];
       };
       workspace_roster: {
         Args: { p_organization_id: string };

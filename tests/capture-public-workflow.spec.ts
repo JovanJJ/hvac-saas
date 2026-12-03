@@ -4,7 +4,7 @@ import { randomUUID, createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import pg from "pg";
 import sharp from "sharp";
-import { createVerificationFixture } from "./auth-fixtures";
+import { createVerificationFixture, enableTimFixture } from "./auth-fixtures";
 import { publicReport } from "../scripts/fixtures/public-report";
 
 test.skip(process.env.CAPTURE_PUBLIC_WORKFLOW !== "true", "Explicit fictional publication capture only.");
@@ -58,6 +58,7 @@ test("capture the same isolated fictional visit through schedule, field and offi
     await office.getByRole("button", { name: "Napravi radni prostor", exact: true }).click();
     await expect(office).toHaveURL(/\/office$/);
     const org = (await db.query("select organization_id from public.memberships where user_id=$1 and role='owner'", [owner.id])).rows[0].organization_id as string;
+    await enableTimFixture(org);
     await office.goto("/settings/team");
     const invitation = office.locator("section").filter({ has: office.getByRole("heading", { name: "Pozovi novu osobu" }) });
     await invitation.getByLabel("Email nove osobe").fill(technician.email);

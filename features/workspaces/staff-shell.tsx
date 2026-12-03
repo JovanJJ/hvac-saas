@@ -5,12 +5,12 @@ import { requireUser } from "@/features/auth/dal";
 import { signOut } from "@/features/auth/actions";
 import { AuthLoading } from "@/features/auth/auth-screen";
 import type { StaffRole } from "@/lib/supabase/database.types";
-import { requireWorkspace } from "./dal";
+import { requireWorkspace, workspacePlan } from "./dal";
 import { WorkspaceSwitcher } from "./forms";
 import { roleLabels } from "./validation";
 import { StaffNavigation } from "./staff-navigation";
 export type StaffContext = Awaited<ReturnType<typeof requireWorkspace>>;
-export function StaffShell({
+export async function StaffShell({
   context,
   children,
 }: {
@@ -18,6 +18,7 @@ export function StaffShell({
   children: React.ReactNode;
 }) {
   const { workspace, user, workspaces } = context;
+  const plan = workspace.role === "owner" ? await workspacePlan(workspace.organization.id) : null;
   return (
     <div className={`staff-shell mx-auto grid w-full gap-6 px-4 py-5 sm:px-6 print:block print:p-0 ${workspace.role === "technician" ? "max-w-5xl" : "max-w-[1480px] lg:grid-cols-[15rem_minmax(0,1fr)]"}`}>
       <a href="#staff-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-lg focus:bg-white focus:p-4">Pređi na sadržaj</a>
@@ -36,7 +37,7 @@ export function StaffShell({
             <nav aria-label="Podešavanja i nalog" className="flex flex-wrap gap-x-5 gap-y-3 py-4 text-sm underline">
               <Link href="/account">Moj nalog</Link>
               {workspace.role === "owner" && <>
-                <Link href="/settings/team">Tim i pozivi</Link>
+                {plan?.plan === "tim" && <Link href="/settings/team">Tim i pozivi</Link>}
                 <Link href="/settings/workspace">Podaci firme</Link>
                 <Link href="/settings/exports">Izvoz podataka</Link>
               </>}

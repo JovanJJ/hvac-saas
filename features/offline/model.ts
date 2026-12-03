@@ -6,6 +6,8 @@ export type OfflineIdentity = {
   organizationId: string;
   organizationName: string;
   epoch: string;
+  plan?: "solo" | "tim";
+  planVersion?: number;
 };
 // The read-only wire snapshot preserves nullable incomplete draft fields.
 // The draft editor normalizes these nullable fields only at its form boundary.

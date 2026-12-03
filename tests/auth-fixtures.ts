@@ -184,3 +184,34 @@ export async function createVerificationFixture() {
     },
   };
 }
+
+export async function enableTimFixture(target: string | import("@playwright/test").Page) {
+  const organizationId = typeof target === "string" ? target :
+    (await target.context().cookies()).find(cookie => cookie.name.startsWith("teren_workspace_"))?.value;
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try {
+    const result = await db.query(`
+      update hvac_private.workspace_plans p
+      set plan='tim', seat_limit=5, version=version+1
+      where p.organization_id=$1 and p.plan='solo'
+        and exists (
+          select 1 from hvac_private.workspace_creations c
+          join auth.users u on u.id=c.actor_id
+          where c.organization_id=p.organization_id and u.email like 'verify-%@hvac.example.invalid'
+        )
+      returning organization_id
+    `, [organizationId]);
+    if (!result.rowCount) {
+      const { rowCount } = await db.query(`
+        select 1 from hvac_private.workspace_plans p
+        join hvac_private.workspace_creations c on c.organization_id=p.organization_id
+        join auth.users u on u.id=c.actor_id
+        where p.organization_id=$1 and p.plan='tim' and u.email like 'verify-%@hvac.example.invalid'
+      `, [organizationId]);
+      if (!rowCount) throw new Error("TIM setup requires a disposable workspace");
+    }
+  } finally {
+    await db.end();
+  }
+}

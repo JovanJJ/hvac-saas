@@ -1,5 +1,13 @@
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000101',true);
+select public.create_workspace('b1000000-0000-4000-8000-000000000001','M1b test workspace','Europe/Belgrade');
+reset role;
+update hvac_private.workspace_plans set plan='tim',seat_limit=5
+where organization_id in (
+  select organization_id from hvac_private.workspace_creations
+  where operation_id='b1000000-0000-4000-8000-000000000001'
+) or organization_id='a1000000-0000-4000-8000-000000000001';
+set local role authenticated;
 do $$ declare target uuid; again uuid; invitation uuid; before_count integer; member_id uuid; member_version integer;
 begin
   target:=public.create_workspace('b1000000-0000-4000-8000-000000000001','M1b test workspace','Europe/Belgrade');
@@ -75,7 +83,25 @@ begin
 end $$;
 reset role;
 -- Expiry is checked independently at acceptance, not merely in the UI.
+update hvac_private.invitations set revoked_at=null,expires_at=now()+interval '1 day' where id='b1000000-0000-4000-8000-000000000003';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000101',true);
+do $$ declare target uuid; begin
+  select id into target from public.organizations where display_name='M1b test workspace';
+  if (select reserved_count from public.workspace_seats(target))<>1 then
+    raise exception 'Live invitation did not reserve a seat';
+  end if;
+end $$;
+reset role;
 update hvac_private.invitations set revoked_at=null,expires_at=now()-interval '1 minute' where id='b1000000-0000-4000-8000-000000000003';
+set local role authenticated;
+do $$ declare target uuid; begin
+  select id into target from public.organizations where display_name='M1b test workspace';
+  if (select reserved_count from public.workspace_seats(target))<>0 then
+    raise exception 'Expired invitation retained a seat';
+  end if;
+end $$;
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000103',true);
 do $$ begin
@@ -126,5 +152,23 @@ do $$ begin
     perform public.accept_workspace_invitation(repeat('c',64));
     raise exception 'Legacy owner invitation granted ownership';
   exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
+
+-- A legacy copied staff link cannot bypass Solo.
+update hvac_private.workspace_plans set plan='solo',seat_limit=1
+where organization_id='a1000000-0000-4000-8000-000000000002';
+insert into hvac_private.invitations(id,organization_id,email,role,token_hash,created_by)
+values(gen_random_uuid(),'a1000000-0000-4000-8000-000000000002','owner.a@hvac.example.invalid','technician',repeat('d',64),'a1000000-0000-4000-8000-000000000103');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000101',true);
+do $$ begin
+  if exists(select 1 from public.lookup_workspace_invitation(repeat('d',64))) then
+    raise exception 'Solo invite still previews';
+  end if;
+  begin
+    perform public.accept_workspace_invitation(repeat('d',64));
+    raise exception 'Solo accepted a copied link';
+  exception when insufficient_privilege then null; end;
 end $$;
 reset role;

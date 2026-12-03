@@ -273,3 +273,19 @@ Use [the role and plan matrix](SPEC.md#workspace-plans-and-permissions) for page
 | Read operator directory | Trusted operator only. Provide paginated search for accounts and workspaces, including no-membership and pending cases, plus narrow audited enrollment/plan commands. No customer impersonation, evidence browsing or tenant-role grants through this surface. |
 
 Use the [database seat and retry contracts](DATABASE.md#planned-workspace-enrollment-seats-and-email). Rate-limit sends per actor, target and organization. Separate queued, provider-accepted, failed and unknown from membership accepted. Only label delivery confirmed if the provider supplies trustworthy delivery evidence. After an ambiguous timeout, use provider idempotency/status lookup if available; otherwise show unknown and require an explicit reissue or resend. Mail failures leave copy-link delivery available. Never log a full invite URL, email body or token.
+
+### M8.3 operator plan command
+
+Provision a dedicated database login for each operator on the management connection. An administrator grants the login `hvac_plan_operator`; use a password manager or the database client's interactive password prompt. Supply that login's URL as `WORKSPACE_PLAN_OPERATOR_DATABASE_URL` to the CLI. Tenant Auth roles and the web runtime have no access to this command.
+
+Run the following with the company's UUID. Use the version printed by `inspect` and generate a fresh operation UUID for each intended change.
+
+```sh
+npm run workspace:plan -- inspect ORG_UUID
+npm run workspace:plan -- preview ORG_UUID VERSION tim 5 OPERATION_UUID
+npm run workspace:plan -- apply ORG_UUID VERSION tim 5 OPERATION_UUID
+```
+
+Use `solo 1` for a downgrade. For reductions, review outstanding device work with the company owner, then pass `--devices-reviewed` to preview and apply. Resolve the returned blocker codes by removing excess membership or reservations, revoking live invitations, resolving outstanding visit assignments, or updating or pausing enabled maintenance plans. A stale version requires a new inspection. Repeat an uncertain apply with the same operation UUID and arguments. Billing remains manual.
+
+Mobile reconnect reads the current plan version and assignment IDs from `offline_workspace_context`. The existing identity partition and sync/keep workflow preserve saved local work and its author. Staff see the latest plan from the server on the next navigation.

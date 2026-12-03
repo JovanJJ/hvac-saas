@@ -46,8 +46,8 @@ All staff work belongs to the currently selected company. If a technician sees *
 | `/onboarding` | Choose **Vodim svoj servis** to set up a company or **Pridružujem se timu** for invitation instructions. A new company starts with an empty register. |
 | `/account` | See your active company memberships, select the company you want to work in and access account/session controls. Company selection does not grant extra permissions. |
 | `/invite/[token]` | Accept a still-valid team invitation using the invited confirmed email account. Existing accounts sign in; new users register/confirm first. Accepting does not automatically assign a visit. |
-| `/settings/workspace` | Owner reviews/edits the company name and time zone. Company identity changes affect future work, not previously issued report snapshots. |
-| `/settings/team` | Invite a technician or explicitly select coordinator. To make an active member a co-owner, open **Dodeli vlasništvo** on their card and confirm. Replace a blocked legacy owner invite with a staff invite, then promote the member after they join. |
+| `/settings/workspace` | Owner reviews/edits the company name and time zone. Company identity changes affect future work, not previously issued report snapshots. The owner can also see the company plan and authorized seat limit under **Plan firme**. |
+| `/settings/team` | TIM owners can see active members, reserved seats and free seats. Invite a technician or explicitly select coordinator. To make an active member a co-owner, open **Dodeli vlasništvo** on their card and confirm. Replace a blocked legacy owner invite with a staff invite, then promote the member after they join. |
 | `/privatnost`, `/uslovi` | Read the legal drafts in the permitted development context. Unapproved legal content remains unavailable in production until publication requirements are met. |
 | `/preview` | Development-only, resettable fictional journey for RN-2026-0142. Not accessible in a production build and not connected to the real register. |
 

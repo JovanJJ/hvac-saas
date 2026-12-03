@@ -27,3 +27,23 @@ Type checking, targeted ESLint and the diff check passed. The workspace and invi
 Migration 059 was applied to local development. Ordinary invitations default to technician and offer coordinator. Pending legacy owner invitations cannot grant access and are listed for the issuing owner to revoke or replace. Owners can grant ownership to an active member from **Tim i pozivi → Dodeli vlasništvo** with explicit confirmation. The database checks the active owner, company, target version and membership state and records a separate audit event. Existing co-owners remain active, and the organization lock protects the last active owner during concurrent edits.
 
 Both rollback SQL suites passed. All four selected browser and direct API checks passed across phone and desktop, including the confirmation form, forged role denial, coordinator denial and concurrent last-owner protection. Targeted lint, type checking and the diff check passed. Plan and capacity enforcement begins in M8.1.
+
+## M8.1 workspace plan foundation
+
+Migration 060 is applied locally. The dry run found two existing companies with one and two active members, no reservations, one outstanding visit assignment in total, and no enabled maintenance assignments or blocked owner invitations. Both were classified as TIM with five seats. New development workspaces start as Solo with one seat. **Podaci firme → Plan firme** reads the stored plan and capacity using the selected company and verified owner session. Operators can review legacy classifications with `node scripts/workspace-plan-inventory.mjs --legacy`.
+
+Rollback verification covered existing companies with one, two, and six active members. The six-member company was provisioned with seven TIM seats after counting one distinct valid reservation. Membership IDs, roles and versions were preserved. The check also covered Solo creation replay, owner reads, technician and cross-company denial, and rejection of direct writes. M8.2 implements seat enforcement.
+
+Four workspace browser and API checks passed across phone and desktop, including the displayed Solo capacity for a newly created company. Type checking, targeted lint and the diff check passed.
+
+## M8.2 seat enforcement
+
+Migration 061 is applied locally. Solo hides **Tim i pozivi** in staff navigation and refuses team mutations, including acceptance of an existing copied link. TIM owners see active, reserved and free seats. All seat mutations reuse the organization lock. Reissuing a link reuses the recipient's reservation, and accepting a link or reactivating its recipient converts the reservation to an occupied seat. Scheduling retains its existing scoped roster access. Test workspaces that need collaboration opt in to TIM through a disposable fixture helper. Real plan changes are the next milestone, M8.3.
+
+Twelve selected browser and API cases passed across phone and desktop. The capacity scenario covered competing requests for the last seat, duplicate acceptance, same-email reissue, revocation and reactivation with and without a reservation. Three rollback SQL suites passed, including expiry, copied Solo links and scheduling permissions. Type checking, targeted lint and the diff check passed.
+
+## M8.3 operator plan transitions
+
+Migration 062 is applied locally. The restricted `workspace:plan` CLI supports inspection, preview, and audited apply for upgrades, TIM capacity changes and downgrades. Reductions report the exact blockers and require a device-work review. Member and assignment resolution remains an explicit step for the company owner. Reconnect refreshes the plan version with the current assignment inventory. The command preserves company IDs, visits, report revisions and offline draft attribution. Dedicated operator credentials are provisioned separately. M9.1 is next.
+
+SQL checks passed for operator isolation, replay, blocker reporting and capacity reduction. Separate database transactions exercised races against invitation, acceptance and reactivation. Two browser cases passed at phone and desktop widths, preserving a real issued revision and a local draft through Solo → TIM → Solo and reconnect. Targeted lint, type checking and the diff check passed.

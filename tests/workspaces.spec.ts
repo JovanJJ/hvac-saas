@@ -2,7 +2,7 @@ import { openWorkspaceControls } from "./staff-controls";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { createVerificationFixture } from "./auth-fixtures";
+import { createVerificationFixture, enableTimFixture } from "./auth-fixtures";
 
 test.skip(
   !process.env.SEED_PASSWORD || !process.env.DATABASE_URL,
@@ -24,6 +24,7 @@ async function createWorkspaceUI(page: Page, name: string) {
   await expect(page).toHaveURL(/\/office$/);
 }
 async function inviteUI(page: Page, email: string) {
+  await enableTimFixture(page);
   await page.goto("/settings/team");
   const form = page
     .locator("section")
@@ -62,6 +63,14 @@ test("workspace creation, invite, role changes, revoked access and switching", a
     await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(
       1,
     );
+    await page.goto("/settings/workspace");
+    const plan = page.locator("section").filter({ has: page.getByRole("heading", { name: "Plan firme", exact: true }) });
+    await expect(plan.getByText("Solo", { exact: true })).toBeVisible();
+    await expect(plan.getByText("1", { exact: true })).toBeVisible();
+    await page.goto("/settings/team");
+    await expect(page.getByText(/dostupni su uz TIM plan/)).toBeVisible();
+    await openWorkspaceControls(page);
+    await expect(page.getByRole("link", { name: "Tim i pozivi", exact: true })).toHaveCount(0);
     const link = await inviteUI(page, technician.email);
     await page.goto(link);
     await page.getByRole("button", { name: "Prihvati poziv" }).click();
@@ -262,6 +271,8 @@ test("direct API retries, cross-tenant denial and simultaneous owner demotion", 
       p_email: second.email,
       p_token_hash: token,
     };
+    expect((await a.rpc("create_workspace_invitation", { ...invitation, p_role: "technician" })).error?.message).toBe("tim_plan_required");
+    await enableTimFixture(target);
     expect((await a.rpc("create_workspace_invitation", { ...invitation, p_role: "owner" })).error?.code).toBe("22023");
     expect((await a.rpc("create_workspace_invitation", { ...invitation, p_role: "coordinator" })).error).toBeNull();
     const accepts = await Promise.all([
@@ -281,6 +292,46 @@ test("direct API retries, cross-tenant denial and simultaneous owner demotion", 
     const m2 = roster.data.find(
       (row: { user_id: string }) => row.user_id === second.id,
     );
+    const reserve = (email: string) => {
+      const args = {
+        p_organization_id: target,
+        p_operation_id: randomUUID(),
+        p_email: email,
+        p_role: "technician",
+        p_token_hash: digest(randomBytes(32).toString("base64url")),
+      };
+      return a.rpc("create_workspace_invitation", args).then(result => ({ args, result }));
+    };
+    const email = () => `${randomUUID()}@hvac.example.invalid`;
+    expect((await reserve(email())).result.error).toBeNull();
+    expect((await reserve(email())).result.error).toBeNull();
+    const contenders = await Promise.all([reserve(email()), reserve(email())]);
+    const winners = contenders.filter(({ result }) => !result.error);
+    expect(winners).toHaveLength(1);
+    expect(contenders.find(({ result }) => result.error)?.result.error?.message).toBe("workspace_capacity_reached");
+    const replacement = await reserve(winners[0].args.p_email.toUpperCase());
+    expect(replacement.result.error).toBeNull();
+    expect((await a.rpc("lookup_workspace_invitation", { p_token_hash: winners[0].args.p_token_hash })).data).toEqual([]);
+    const counts = async () => (await a.rpc("workspace_seats", { p_organization_id: target }).single()).data;
+    expect(await counts()).toMatchObject({ active_count: 2, reserved_count: 3, free_count: 0 });
+    const edit = (active: boolean) => a.rpc("update_workspace_member", {
+      p_organization_id: target, p_membership_id: m2.membership_id,
+      p_role: "coordinator", p_active: active, p_version: m2.version,
+    });
+    expect((await edit(false)).error).toBeNull();
+    m2.version += 1;
+    const blocker = await reserve(email());
+    expect(blocker.result.error).toBeNull();
+    expect((await edit(true)).error?.message).toBe("workspace_capacity_reached");
+    expect((await a.rpc("revoke_workspace_invitation", {
+      p_organization_id: target, p_invitation_id: blocker.args.p_operation_id,
+    })).error).toBeNull();
+    expect(await counts()).toMatchObject({ active_count: 1, reserved_count: 3, free_count: 1 });
+    expect((await reserve(second.email)).result.error).toBeNull();
+    expect(await counts()).toMatchObject({ active_count: 1, reserved_count: 4, free_count: 0 });
+    expect((await edit(true)).error).toBeNull();
+    m2.version += 1;
+    expect(await counts()).toMatchObject({ active_count: 2, reserved_count: 3, free_count: 0 });
     const promotion = {
       p_organization_id: target,
       p_membership_id: m2.membership_id,

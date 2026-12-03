@@ -87,3 +87,19 @@ export async function onboardingOperation() {
   const value = (await cookies()).get(onboardingCookie(user.id))?.value;
   return value && idSchema.safeParse(value).success ? value : user.id;
 }
+
+export const workspacePlan = cache(async (organizationId: string) => {
+  const client = await createSupabaseServerClient();
+  const { data, error } = await client.rpc("workspace_plan", {
+    p_organization_id: organizationId,
+  }).single();
+  return error ? null : data;
+});
+
+export async function workspaceSeats(organizationId: string) {
+  const client = await createSupabaseServerClient();
+  const { data, error } = await client.rpc("workspace_seats", {
+    p_organization_id: organizationId,
+  }).single();
+  return error ? null : data;
+}
