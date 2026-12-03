@@ -180,3 +180,43 @@ test("controlled confirmation and recovery keep invitation context without sendi
     try { await owner.dispose(); } finally { await recipient.dispose(); }
   }
 });
+
+test("M7.1: a technician who owns a separate company keeps employer permissions", async ({ page, browser, baseURL }) => {
+  test.setTimeout(120000);
+  const employer = await createVerificationFixture();
+  const employee = await createVerificationFixture();
+  const context = await browser.newContext({ baseURL });
+  const tech = await context.newPage();
+  const personal = "M7.1 Samostalni servis " + randomUUID().slice(0, 6);
+  const company = "M7.1 Poslodavac " + randomUUID().slice(0, 6);
+  try {
+    await confirm(tech, employee);
+    await tech.goto("/office");
+    await expect(tech).toHaveURL(/\/onboarding$/);
+    await createWorkspace(tech, personal);
+    await expect(tech.getByText("Vlasnik", { exact: true })).toBeVisible();
+    for (const path of ["/customers", "/settings/team", "/settings/exports"]) {
+      await tech.goto(path);
+      await expect(tech).toHaveURL(new RegExp(path + "$"));
+      await expect(tech.getByRole("heading", { name: "Stranica nije dostupna" })).toHaveCount(0);
+    }
+
+    await confirm(page, employer);
+    await createWorkspace(page, company);
+    await tech.goto(await invite(page, employee.email));
+    await tech.getByRole("button", { name: "Prihvati poziv", exact: true }).click();
+    await expect(tech).toHaveURL(/\/today$/);
+    await expect(tech.getByText("Tehničar", { exact: true })).toBeVisible();
+    for (const path of ["/office", "/customers", "/sites", "/systems", "/settings/team", "/settings/exports"]) {
+      await tech.goto(path);
+      await expect(tech.getByRole("heading", { name: "Stranica nije dostupna" })).toBeVisible();
+    }
+    await choose(tech, personal);
+    await expect(tech).toHaveURL(/\/office$/);
+    await choose(tech, company);
+    await expect(tech).toHaveURL(/\/today$/);
+  } finally {
+    await context.close();
+    try { await employee.dispose(); } finally { await employer.dispose(); }
+  }
+});

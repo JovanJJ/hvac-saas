@@ -2,10 +2,16 @@
 
 This guide describes the implemented application as of 26 November 2026. UI labels are Serbian Latin; explanations are English. See [SPEC.md](SPEC.md) for product scope and [UI_UX_LAUNCH.md](UI_UX_LAUNCH.md) for remaining launch checks. Staging, physical-device acceptance and operator/legal publication checks remain separate from implemented features.
 
+## Access today and planned changes (3 December 2026)
+
+Email verification creates a personal identity. The current onboarding screen offers workspace creation to a verified user. Completing it grants ownership **of that newly created company**. An employee who instead accepts the employer's invitation gets the role on that invitation. The team form defaults to technician but also offers owner. When diagnosing unexpected access, compare the selected company and the member's role in that company. Access to the employer's office records as a technician in that same company is a defect.
+
+The baseline below describes the existing workflow. A Solo owner can already assign a visit to themselves and enter findings on the phone. Team invitations currently give the owner a link to copy, and Today already displays the site address. Solo/TIM seat enforcement, automatic self-assignment, email delivery of team invitations, the directions button and platform enrollment controls are **planned**. See [the product rules](SPEC.md#workspace-plans-and-permissions) and [the implementation prompts](DEVELOPMENT_GUIDE.md#7-access-packages-and-field-delivery).
+
 ## Start with the business workflow
 
 1. Register at `/sign-up`, confirm your email, sign in and create your company workspace.
-2. In **Klijenti**, create the customer. In **Lokacije**, create their site, address and time zone. In **Sistemi**, add the equipment at that site. Alternatively, import a reviewed equipment spreadsheet after creating the customer and site.
+2. In **Klijenti**, create the customer. In **Lokacije**, create their site, address and time zone. In **Sistemi**, add the equipment at that site. Alternatively, import a reviewed equipment spreadsheet after creating thade customer and site.
 3. In **Tim**, invite colleagues and have them accept the invitation using the matching confirmed email account. Registration alone does not assign visits.
 4. Create a visit, select its site and systems, set its date/time and assign the people doing the work. For a solo business, assign yourself.
 5. The assigned technician opens **Danas**, opens the visit and records an outcome for every planned system, with work, findings, readings, parts, photos and any next action. Before going offline, download the visit and verify it is ready on that device.
@@ -103,8 +109,6 @@ Expired sessions, removed assignments or a changed company/account can lock reta
 **Issuance and amendments:** issuance freezes the customer snapshot and queues PDF generation. The report worker must run before the PDF becomes ready. An amendment requires a customer-visible reason and an actual operational correction, previews the complete replacement and creates revision N+1. Earlier PDFs, receipts and links retain their original revision; the new revision needs its own sharing decision. Updating live actions or register details does not silently amend a report.
 
 **Sharing:** create an expiring link only after the PDF is ready, copy it and send it to the customer's representative. Revocation prevents later access through that link, but cannot recall a file already downloaded. Creating another link does not revoke earlier links automatically.
-
-**Accepted quotes.** Open an active quote action, choose **Označi ponudu kao poslatu**, and record the client agreement for a site visit with **Zabeleži prihvatanje ponude**. Use **Zakaži povratnu posetu** to choose the time and team for the linked repair. Close declines or agreements that need no further work with an internal completion note.
 
 **Receipt and billing:** opening/downloading a report is not receipt confirmation. A receipt confirms delivery of that specific revision only; it does not approve a quote, repair, expense or invoice. The internal billing note/readiness flag is a separate organizational record. After that check, the business continues quotation/invoicing through its own agreed process; the app does not issue tax invoices, charge a card or automatically email an invoice.
 

@@ -132,6 +132,8 @@ These are page drafts for the planned Serbian B2B pilot. Review the finished com
 
 ## 4. Login, registration and the two workspaces
 
+The UX tickets below describe the original launch baseline. The planned paid-pilot changes to role entry, business approval, Solo home and TIM seats are defined in [SPEC.md](SPEC.md#workspace-plans-and-permissions) and [FRONTEND.md](FRONTEND.md). Keep the demo form a sales inquiry; submitting it or selecting a public pricing card grants no plan or role.
+
 Use one identity per person. Existing server-verified membership determines their role in each organization. Treat paths here as integration targets and map them to the current repository's real routes before changing navigation. Preserve invitation and recovery callbacks.
 
 | Person or state | UX and Serbian content |

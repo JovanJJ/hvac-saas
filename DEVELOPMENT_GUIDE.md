@@ -14,6 +14,8 @@ This is an implementation companion for the developer and coding agents. The rou
 | Who can see and change a record, and what happens on a retry? | [DATABASE.md](DATABASE.md) and [BACKEND.md](BACKEND.md) |
 | How should the field experience and customer document behave? | [FRONTEND.md](FRONTEND.md) and [REPORTS.md](REPORTS.md) |
 
+For the December Solo/TIM plan, business approval and field delivery work, start with [section 7](#7-access-packages-and-field-delivery). The earlier M0–M6 tickets and their recorded evidence follow.
+
 ## 1. Build order and completion gates
 
 Implement one row at a time. Within a production row, ship a small path from screen to server to stored data and back to the screen. Give the next agent the last passing scenario and the first unfinished ticket.
@@ -339,3 +341,74 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) for releases, provider boundaries and re
 | **M6f — Pilot outcome and continuation** (P01–P09) | M6e and observed pilot usage | Collect the M0 baseline comparison, field/office time, missing-data callbacks, second/tenth-visit usage and actual paid-continuation decisions. Record product gaps and the next prioritized tickets; distinguish measured results from pricing/retention assumptions. | Produce an evidence-based pilot review with actual observations, unresolved issues and recorded continuation decisions. If usage or customer decisions are pending, report the gate as pending rather than claiming completion. |
 
 **Handoff for each pull request.** Cite the milestone and SPEC requirement (P01–P09), the affected route, the role and the data change. Give a short reproduction path and expected on-screen result, report the checks actually run and list the next unfinished dependency. Verify phone and desktop behavior for changed UI, isolation for access changes, rendered pages for PDF changes, and reconnect/retry behavior for offline changes. Run the relevant scripts present in the repository. A passing fixture exercise demonstrates the prototype. The production gates above require real sessions, persisted data and the indicated failure checks.
+
+## 7. Access, packages and field delivery
+
+**Planned on 3 December 2026.** Use one numbered prompt per coding session or pull request. Start at **M7.1**. [SPEC.md](SPEC.md#workspace-plans-and-permissions) owns plan and role decisions; [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#pilot-access-and-field-delivery-milestones) lists dependencies and release gates. M6a and physical-device checks are still open.
+
+**Instructions for every prompt.** Read AGENTS.md, the installed Next.js guide relevant to any code change, and the domain docs named in the prompt. Keep project documentation in English and user-facing strings in Serbian Latin. Record the implementation, changed contract and checks actually run. For access changes, use two fictional companies, an assigned and an unassigned technician, and exercise a protected page, its server command and the direct database/API path. Use the repository's existing scripts and a disposable fixture. Never substitute a hidden menu item for authorization.
+
+### M7. Workspace roles and entry
+
+**M7.1 — Pin down the reported permission problem.**
+> Read features.md, BACKEND.md and DATABASE.md. Trace signup, create_workspace, invitation acceptance, selectedWorkspace and requireWorkspace. With two fictional companies, reproduce three cases separately: confirmed signup with no membership, employee who creates their own company, and employee invited as technician to the employer's company. Include a user who owns A and works in B. Compare the displayed role, office/register/team/export access, assigned visit, unrelated visit, private evidence and direct RPC results. Use the existing workspace/visit suites. For any reproduced leak, fix the narrowest failing authorization boundary and add regression coverage. Record the observed outcome for each case, including when the reported behavior is an onboarding or company-selection issue. Do not proceed to new onboarding UI in this ticket.
+
+**M7.2 — Separate company setup from joining an employer.**
+> Using FRONTEND.md and the M7.1 cases, change signup/account/onboarding to offer “Vodim svoj servis” and “Pridružujem se timu”. A valid invitation goes straight back to acceptance after sign-in/verification. An employee without a link gets instructions to request one and stays outside company data. Keep legitimate multi-company use, show active company and role, and require explicit intent to start another business. Verify refresh, stale workspace choice, wrong email and a confirmation opened in a different browser (recover by reopening the invitation). Keep company creation behind the business path until M9 adds approval.
+
+**M7.3 — Make grants of ownership deliberate.**
+> Change the TIM-target team flow and its RPCs so ordinary invitations offer technician by default and coordinator as an explicit choice. Permit promotion of an existing active member only through a clearly confirmed, owner-authorized action; protect the last owner. Remove all other paths to owner promotion, including the generic membership update or replay of a pending legacy owner invitation. Preserve active co-owners. List impacted pending invites privately for their issuing owner to revoke/replace. Verify forged role input, coordinator denial, explicit promotion and deactivation of the last owner. Add plan enforcement in M8.
+
+### M8. Solo and TIM entitlements
+
+**M8.1 — Introduce plans without locking out existing companies.**
+> Read DATABASE.md and SPEC.md. Add versioned per-organization plan/capacity and a caller-scoped read for the selected workspace. Before migrating, produce a dry-run count of active members, reservations and outstanding assignments. Apply the documented TIM compatibility backfill, preserving IDs/roles, including organizations above five seats; expose legacy classification for operator review. New development workspaces can start as Solo until M9 gates public provisioning. Keep ordinary callers from writing plan/capacity directly. Show the actual plan in workspace settings. Verify migration on fictional one-person, multi-person and above-capacity legacy fixtures.
+
+**M8.2 — Enforce capacity on invitations and memberships.**
+> Implement the locked seat accounting in DATABASE.md across invite, reissue, accept, change member/reactivate and any legacy writable entry point. Show active, reserved and free seats to the TIM owner; hide team controls in Solo and refuse direct Solo team mutations. Exercise parallel attempts for the final seat, two accepts of one invite, reissue for one email, expiry, revocation and reactivation. A copied invitation must obey the same rules. Retain scoped active-staff reads needed by scheduling.
+
+**M8.3 — Change plans safely during the pilot.**
+> Add a restricted, audited operator command to upgrade Solo, adjust authorized TIM seats or downgrade to Solo. Show why a requested reduction is blocked. Require the owner to resolve excess members, invitations, pending fieldwork and recurring assignments first; preserve unsynced device work via the existing sync/keep flow and original attribution. Prevent races with invitations, acceptance and reactivation. Show the updated plan on next navigation and revalidate on mobile reconnect. Verify the same business, visits and report revisions survive Solo to TIM to Solo. Keep agreed billing manual.
+
+### M9. Business approval and operator directory
+
+**M9.1 — Request and approve one company.**
+> Implement the enrollment request/decision contract in DATABASE.md, ARCHITECTURE.md and BACKEND.md. A verified applicant chooses the business name, time zone and requested plan; show pending/approved/declined in onboarding. Provide a restricted operator command to list pending requests and approve or decline. Atomically provision the approved plan, first owner and workspace once. Close direct creation bypasses, including the old create_workspace signature, additional-workspace flow and replay. Existing businesses continue normally; a pending applicant may still accept an employer invitation. Verify concurrent approval/decline, replay after response loss, cross-user request isolation and audit actor/time.
+
+**M9.2 — Find a registered person and their company roles.**
+> Extend the restricted operator CLI with paginated account/email and company lookup. Include human signups with zero memberships, verification status, each membership/role/state, plan, used/reserved seats and related request status. Restrict fields at the database boundary, exclude worker accounts, and keep secrets, operational records and evidence out of responses and logs. Verify an unconfirmed signup, a verified person waiting for an invitation, a person with different roles in two companies, and denial for a tenant owner. Document how the operator runs each lookup and records a pilot decision.
+
+**M9.3 — Optional web console when the operator needs it.**
+> Start only when repeated manual approvals are delaying onboarding or another operator needs access. Give the existing directory and approval commands a private web interface with provisioned operator identities, MFA, pagination and decision history. Require an explicit confirmation that names the applicant, company and plan before a decision. Reuse the M9.1 transaction. Verify that a customer owner cannot open the console or its endpoints and operator access alone cannot open a tenant's visit, PDF or photo. The pilot can launch using M9.1 and M9.2.
+
+### M10. Solo field entry
+
+**M10.1 — Start work at the site.**
+> In the Solo workspace only, land the owner on Danas and add “Započni posetu” for an online start. Reuse the register and scheduler to select an active site/system set, show a sensible site-local start and duration with editable values, self-assign the active owner server-side and open the existing field form. Offer existing register setup if the workspace is empty. Keep advance bookings, return visits and maintenance assignments usable for one person without a person picker. Verify phone entry and a retried/double-tapped start return the same visit; TIM dispatch and role landing still work.
+
+**M10.2 — Finish and issue as one person.**
+> Follow a Solo visit from findings and photos through submit, review, issuance and ready customer PDF link. On submit, give the Solo owner the next authorized review action; use the existing validation, immutable revisions and worker. Keep “saved on device”, synchronized, submitted and issued distinct. Verify the four-system example online, then download before disconnecting, record offline, reconnect and issue once. Inspect the PDF and author trail. An ordinary TIM technician must still have no issuance action or permission.
+
+### M11. Directions to a site
+
+**M11.1 — Open directions from assigned work.**
+> In the authorized Today card and visit detail, add “Otvori u Google mapama” alongside the site address. Build https://www.google.com/maps/dir/ with api=1, travelmode=driving and URLSearchParams-encoded destination; omit origin. Use the actual street/locality from the site, no guessed city, private notes or visit identifiers. Tap opens Maps or its browser fallback while preserving the form. For a blank address offer correction to an office user and a message for the technician. Verify a Serbian address containing spaces, diacritics, ampersand and a street number, and that an unrelated visit exposes no address. See Google's official directions reference in FRONTEND.md.
+
+**M11.2 — Support the downloaded visit and check handoff.**
+> Inspect the existing offline bundle and shell. Retain the authorized address for a downloaded visit and offer read/copy fallback; support manual selection when clipboard access fails. Reuse assignment, account, organization and revoked-download protections. Verify an already-downloaded address remains readable offline, draft edits survive leaving for Maps, and a locked download exposes no new address. Check iOS/Android app or browser handoff where devices are available; record any physical-device gate still pending.
+
+### M12. Email a team invitation
+
+**M12.1 — Deliver an invitation to the local test inbox.**
+> Read the M12 mail contracts in ARCHITECTURE.md, BACKEND.md and DATABASE.md. Add an owner-only “Pošalji imejlom” action alongside copy-only creation. Resolve the email from the stored TIM invitation and reuse /invite/[token]. Atomically enqueue with the invite, implement the restricted sender, encrypted short-lived token payload, operation deduplication, verified origin and runtime-only credentials. Send a Serbian message naming the company, role and expiry to the local test inbox. Verify accept by an existing and a newly confirmed matching account, and that a mail scanner opening the link never consumes it.
+
+**M12.2 — Recover delivery failures and release email.**
+> Expose queued, provider-accepted, failed and unknown separately from accepted membership. Add bounded retry, explicit reissue/resend, cooldown and copy fallback. Recheck live invitation state before sending and suppress revoked, superseded, expired or consumed mail. Reissue creates a new token for the same seat; after refresh offer a replacement if the original plaintext is no longer available. Exercise provider rejection, ambiguous timeout, duplicate clicks, wrong email, stale messages and full-team behavior. Verify one controlled staging delivery across confirmation and acceptance; record the actual inbox result separately from provider acceptance. Document configuration and failure recovery.
+
+### M13. Email an assigned visit (optional TIM dispatch)
+
+**M13.1 — Send one existing assignee their job.**
+> Reuse the M12 sender for a separate “Pošalji link za posetu” action in the schedule detail. Authorize active TIM owner/coordinator, select a current assignee and resolve their verified email on the server. Use a normal /visits/[visitId] sign-in destination, scoped to the correct workspace. When a different workspace is active, offer an authorized switch with the existing unsynced-work guard. Keep the email minimal and omit findings, access notes and report links. Test an assignee with two memberships, a coordinator send, and denial for a typed-in arbitrary recipient or a technician attempting to send.
+
+**M13.2 — Handle changed assignments and uncertain sends.**
+> Connect send status/retry to the visit and assignee. Recheck assignment, membership and visit state just before dispatch; cancel stale queued sends after reassignment or cancellation. Verify a forwarded link fails for an unassigned user, a formerly assigned recipient cannot fetch the old visit after reassignment, and replay does not create visits, memberships or duplicate business actions. Record the release evidence. Enable this feature for pilot TIM firms only if a missed-dispatch example warrants it.

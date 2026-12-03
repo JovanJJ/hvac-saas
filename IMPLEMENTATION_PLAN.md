@@ -12,6 +12,22 @@ Each milestone delivers a runnable workflow from its normal entry point. The fir
 | 5. Repeat business (P02, P03, P09) | Add import preview/apply, bulk system setup, recurring maintenance, due dates, billing-review queues and owner CSV export. Make Solo onboarding and adding a teammate work with the same records. | Reimport a list and rerun a recurring job without duplicates. A second technician can complete follow-up work using history from the first. |
 | 6. Operate a paid pilot (P01–P09) | Deploy pinned app, worker and self-hosted Supabase to staging then VPS. Configure HTTPS/public auth URLs, private networking, persistent volumes, backups, worker retry monitoring and data recovery. Provide manual pilot enrollment. | Restore the database and files in isolation, open an archived PDF, verify staff/guest access, then run a real pilot visit. Compare timings to baseline and record which firms continue at the proposed price. |
 
+## Pilot access and field delivery milestones
+
+**Proposed 3 December 2026.** M7–M13 extend the product while M6 staging and physical-device gates remain open. Begin with M7. M8 and M9 must be ready together before admitting new paid-pilot businesses. M10, M11 and M12 can then be delivered independently in the dependency order below. Schedule the optional admin UI and assignment mail according to pilot use. Each row has multiple individually assignable [development prompts](DEVELOPMENT_GUIDE.md#7-access-packages-and-field-delivery).
+
+| Milestone | Depends on | Deliverable and acceptance gate |
+| --- | --- | --- |
+| M7. Workspace roles and entry | M1, existing field/office flows | Confirm an invited technician sees only assigned work in their employer's workspace, including via direct API. Show separate employee/business paths. Two users with the same email domain get no implicit membership. |
+| M8. Solo and TIM entitlements | M7 | Migrate existing companies safely. Solo rejects a second seat through every entry point. TIM owners see capacity and can invite up to the authorized limit. Concurrent final-seat claims, downgrades and member reactivation preserve the invariant. |
+| M9. Business approval and operator directory | M7–M8 | A restricted operator can find a registered account with or without memberships and approve a business once. The applicant gets the chosen plan and first owner membership. Members invited by a TIM owner need no second operator approval. An optional web console reuses these commands. |
+| M10. Solo field entry | M7–M8 | A single owner starts a visit on a phone, records evidence, submits, reviews and issues a report without choosing a worker or sending a staff link. Downloaded work survives an offline round trip. |
+| M11. Directions to a site | M7, existing visit and offline projections | An assigned user can open a correctly encoded destination on a phone, or copy/read the saved address in the field. Reassigned/cross-company users cannot fetch the address through an old job link. |
+| M12. Email a team invitation | M7–M8; staging mail for release | A TIM owner can send a real invitation through application mail or copy a link. Test wrong account, expiry, reissue, full team and transport failure. Accepting the valid link creates one membership. |
+| M13. Email an assigned visit (optional) | M8, M12 | Office staff can email an existing assignee a sign-in-protected visit link. Reassigned recipients lose access. Repeated sends create neither assignments nor visits. |
+
+For the M6 paid-pilot release, exercise M7–M12 together on staging: approve one Solo business and one TIM business, finish a Solo visit, and invite a technician who opens directions and submits an assigned visit. Preserve the existing M6 backup/restore, report and phone gates. Advance each new milestone only after its documented checks run; these rows record planned work.
+
 ## M1 implementation
 
 Identity entry points, verified sessions and recovery, the protected account and role-specific landing pages, two fictional organization fixtures, initial RLS, migration/database-test commands and the standalone Docker image are implemented. [README.md](README.md) contains exact commands and the Auth email/redirect configuration. M1b implements workspace creation, manual-link invitations, role-aware landing, active workspace selection and owner-only membership changes. Initial staff screens provide empty states until M2. Passing M1 checks does not establish visit-assignment or file isolation, which depend on later records.

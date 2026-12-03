@@ -142,7 +142,7 @@ export async function ScheduleBoard({
         </Link>
       </nav>
       {filters.view === "week" ? (
-        <ScheduleWeek visits={visits} filters={filters} />
+        <ScheduleWeek visits={visits} filters={filters} today={today} />
       ) : (
         <VisitList visits={visits} manageSchedule />
       )}

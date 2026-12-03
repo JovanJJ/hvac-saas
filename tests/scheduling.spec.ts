@@ -179,15 +179,28 @@ test("office moves and filters a visit, reassigns offline work and cancels witho
     await filters
       .getByRole("button", { name: "Prikaži raspored", exact: true })
       .click();
-    await expect(scheduled).toBeVisible();
     const weekBoard = page.getByRole("region", { name: "Nedeljni raspored", exact: true });
-    await expect(weekBoard.locator(":scope > section")).toHaveCount(7);
+    const dayCards = weekBoard.locator(":scope > section");
+    const visitDay = dayCards.filter({ has: page.getByText("Broj poseta: 1", { exact: true }) });
+    const details = visitDay.getByText("Pogledaj detalje", { exact: true });
+    await expect(dayCards).toHaveCount(7);
     await expect(weekBoard.getByText("Broj poseta: 0", { exact: true })).toHaveCount(6);
+    await expect(weekBoard.locator("summary")).toHaveCount(1);
+    expect(await dayCards.evaluateAll((cards) => {
+      const bounds = cards.map((card) => card.getBoundingClientRect());
+      return bounds.slice(1).every((card, index) => card.top >= bounds[index].bottom);
+    })).toBe(true);
+    await expect(scheduled).toBeHidden();
+    await details.click();
+    await expect(visitDay.getByRole("article")).toBeVisible();
+    await visitDay.getByText("Sakrij detalje", { exact: true }).click();
+    await expect(scheduled).toBeHidden();
     await page.getByRole("link", { name: "Dnevni pregled", exact: true }).click();
     await expect(weekBoard).toHaveCount(0);
     expect(new URL(page.url()).searchParams.get("site")).toBe(fixture.siteId);
     await page.getByRole("link", { name: "Nedeljni pregled", exact: true }).click();
     await expect(weekBoard).toBeVisible();
+    await details.click();
     await expect(scheduled).toBeVisible();
     await filters
       .getByRole("combobox", { name: "Član tima", exact: true })
@@ -202,6 +215,7 @@ test("office moves and filters a visit, reassigns offline work and cancels witho
     await filters
       .getByRole("button", { name: "Prikaži raspored", exact: true })
       .click();
+    await details.click();
     await expect(scheduled).toBeVisible();
     expect(
       await page.evaluate(
