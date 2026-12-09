@@ -81,3 +81,17 @@ Verification passed at 390 px and 1440 px for Solo start, concurrent request rep
 A server-confirmed Solo submission exposes **Pregledaj i izdaj izveštaj** on the field visit. For offline work, reconnect and wait for the server acknowledgement, then use **Otvori posetu uz vezu**. The server checks the current workspace and owner plan before exposing Solo review. Issuance is explicit and opens **PDF i deljenje** for the immutable revision. The existing worker archives the PDF before staff can create a customer link. There is no schema change. TIM technicians retain field-only permissions.
 
 All six targeted Playwright cases passed across 390 px and 1440 px against local Supabase and Cloudinary. Online and offline Solo visits each produced one locked revision, a customer PDF with four planned systems, three inspected and two open actions, and a guest download. The audit checks matched the field author, photo author, submitter and issuer to the Solo owner. The TIM cases checked the review route and direct issuance denial. The downloaded PDFs contained three A4 pages and the photo appendix. Unit tests, type checking, targeted ESLint and diff validation passed. M11.1 is next.
+
+## M11.1 Online directions
+
+Assigned visits on **Danas** and the online field form show the saved site address and a Google Maps driving link. The link opens in a new tab with no referrer. Missing addresses show a correction link to the site register for office staff. The existing visit authorization controls address visibility.
+
+Both browser widths passed the address-encoding, new-tab and unsaved-input checks. The tests also verified missing addresses and denial for an unrelated technician. Google Maps was intercepted in the browser test. Physical Maps handoff and offline address/copy checks are part of M11.2. All 16 unit checks, TypeScript, targeted ESLint and diff validation passed.
+
+## M11.2 Offline address and Maps handoff
+
+The offline visit reuses the address saved in its existing authorized bundle. The shared address control supports clipboard copy and a selected, read-only field when clipboard access fails. It opens Maps separately from the visit. Account and company changes and assignment withdrawal continue through the existing offline partition checks.
+
+Phone-width and desktop Chromium checks passed for offline address access, clipboard success and fallback, preserved draft, and hidden address after account or company changes and assignment withdrawal. The browser test intercepted Google Maps. Native Android and iOS handoff still needs verification on physical devices. The offline shell build, type checking, targeted ESLint, 16 unit checks and diff validation passed.
+
+The two online directions regression cases also passed at phone and desktop widths. M12.1 is next.

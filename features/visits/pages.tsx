@@ -6,6 +6,7 @@ import { DraftBoundary } from "@/features/offline/draft-boundary";
 import Link from "next/link";
 import { returnSource } from "@/features/follow-ups/dal";
 import { randomUUID } from "node:crypto";
+import { SiteDirections } from "./site-directions";
 import { visitBundle, reviewQueue } from "./dal";
 import { ItemForm, TransitionForm } from "./forms";
 import { attachments } from "@/features/evidence/dal";
@@ -52,9 +53,12 @@ export async function VisitWorkspace({
       <h1>
         {office ? "Kancelarijski pregled" : "Servisna poseta"} · {visit.site}
       </h1>
-      <p>
-        {visit.customer} · {visit.address}
-      </p>
+      {office ? <p>{visit.customer} · {visit.address}</p> : (
+        <>
+          <p>{visit.customer}</p>
+          <SiteDirections address={visit.address} canEditAddress={context.workspace.role !== "technician"} />
+        </>
+      )}
       <p>
         {new Date(visit.start).toLocaleString("sr-Latn-RS", {
           timeZone: visit.timeZone,

@@ -31,6 +31,7 @@ async function TodayContent() {
           organizationId: context.workspace.organization.id,
         }}
         visits={visits}
+        canEditAddress={context.workspace.role !== "technician"}
       />
     </>
   );

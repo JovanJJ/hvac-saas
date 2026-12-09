@@ -1,6 +1,7 @@
 "use client";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
+import { SiteAddress } from "@/features/visits/site-address";
 import { FieldSummary } from "@/features/field/presentation";
 import { SystemResult } from "@/features/reports/document";
 import { LifecycleHost, DeviceCleanupControl } from "./lifecycle-control";
@@ -58,9 +59,8 @@ function VisitDetails({
         Preuzete posete
       </a>
       <h1>{visit.site}</h1>
-      <p>
-        {visit.customer} · {visit.address}
-      </p>
+      <p>{visit.customer}</p>
+      <SiteAddress key={visit.address} address={visit.address} />
       <p>
         {date(visit.start, visit.timeZone)} · {visit.timeZone}
       </p>

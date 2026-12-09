@@ -154,17 +154,50 @@ test("office overview, role navigation, workspace boundaries and schedule filter
     const switchedNav = await openMenu(coordinatorPage);
     await expect(switchedNav.getByRole("link")).toHaveCount(1);
     expect((await coordinatorPage.request.get(`/api/field/visits/${scheduled.visitId}`)).status()).toBe(404);
+    const address = "Bulevar kneza Miloša 42 & prolaz B, Čačak";
+    await db.query("update public.sites set address=$1 where id=$2", [address, scheduled.siteId]);
+    const mapsLink = (target: Page) => target.getByRole("link", { name: "Otvori u Google mapama", exact: true });
+    const expectDirections = async (target: Page) => {
+      await expect(target.getByText(address, { exact: true })).toBeVisible();
+      await expect(mapsLink(target)).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/dir\/\?/);
+      const url = new URL((await mapsLink(target).getAttribute("href"))!);
+      expect(Object.fromEntries(url.searchParams)).toEqual({ api: "1", travelmode: "driving", destination: address });
+      await expect(mapsLink(target)).toHaveAttribute("rel", "noopener noreferrer");
+    };
     for (const [target, assigned] of [[technicianPage, true], [unassignedPage, false]] as const) {
       await target.goto("/today");
       const fieldNav = await openMenu(target);
       await expect(fieldNav.getByRole("link")).toHaveCount(1);
       await expect(fieldNav.getByRole("link", { name: "Danas", exact: true })).toBeVisible();
       expect((await target.request.get(`/api/field/visits/${scheduled.visitId}`)).status()).toBe(assigned ? 200 : 404);
+      if (assigned) await expectDirections(target);
+      else await expect(target.getByText(address, { exact: true })).toHaveCount(0);
+      await target.goto(`/visits/${scheduled.visitId}`);
+      if (assigned) {
+        await expectDirections(target);
+        const draft = target.getByLabel("Obavljeni radovi", { exact: true }).first();
+        await draft.fill("Probni nesačuvani unos");
+        await target.context().route("https://www.google.com/maps/dir/**", route => route.fulfill({ body: "Google Maps" }));
+        const [popup] = await Promise.all([target.waitForEvent("popup"), mapsLink(target).click()]);
+        await popup.close();
+        await expect(draft).toHaveValue("Probni nesačuvani unos");
+      } else {
+        await expect(target.getByRole("heading", { name: "Stranica nije dostupna" })).toBeVisible();
+        await expect(target.getByText(address, { exact: true })).toHaveCount(0);
+        await expect(mapsLink(target)).toHaveCount(0);
+      }
       await target.goto("/office");
       await expect(target.getByRole("heading", { name: "Stranica nije dostupna" })).toBeVisible();
       await target.goto("/schedule");
       await expect(target.getByRole("heading", { name: "Stranica nije dostupna" })).toBeVisible();
     }
+    await db.query("update public.sites set address='' where id=$1", [scheduled.siteId]);
+    await technicianPage.goto(`/visits/${scheduled.visitId}`);
+    await expect(technicianPage.getByText("Adresa lokacije nije uneta.")).toBeVisible();
+    await expect(technicianPage.getByRole("link", { name: "Uredi adresu u registru lokacija" })).toHaveCount(0);
+    await expect(mapsLink(technicianPage)).toHaveCount(0);
+    await page.goto(`/visits/${scheduled.visitId}`);
+    await expect(page.getByRole("link", { name: "Uredi adresu u registru lokacija" })).toHaveAttribute("href", "/sites");
     await page.goto("/office");
     await openWorkspaceControls(page);
     await page.getByRole("combobox", { name: "Radni prostor", exact: true }).selectOption(other);

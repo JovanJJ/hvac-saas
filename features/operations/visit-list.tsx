@@ -2,13 +2,16 @@ import { DownloadControl } from "@/features/offline/download-control";
 import { visitStatusLabels } from "@/features/visits/model";
 import type { ScheduledVisit } from "./types";
 import Link from "next/link";
+import { SiteDirections } from "@/features/visits/site-directions";
 export function VisitList({
   visits,
   offlineScope,
   manageSchedule = false,
+  canEditAddress = false,
 }: {
   visits: ScheduledVisit[];
   manageSchedule?: boolean;
+  canEditAddress?: boolean;
   offlineScope?: { userId: string; organizationId: string };
 }) {
   return (
@@ -18,7 +21,9 @@ export function VisitList({
         <article key={visit.id} className={`card min-w-0 break-words ${offlineScope ? "field-visit-row" : ""}`}>
           {offlineScope && <p className="field-eyebrow">Dodeljena poseta · {visit.systems.length} sistema</p>}
           <h2>{visit.site}</h2>
-          <p>{visit.address}</p>
+          {offlineScope ? (
+            <SiteDirections address={visit.address} canEditAddress={canEditAddress} />
+          ) : <p>{visit.address}</p>}
           {visit.planId && (
             <p>
               {manageSchedule ? (

@@ -318,3 +318,11 @@ The Solo owner lands on **Danas** and can use **Započni posetu** while connecte
 ## M10.2 Solo handoff and issuance
 
 Once an online submission succeeds, the Solo owner's visit offers **Pregledaj i izdaj izveštaj**. After offline submission reaches the server, **Otvori posetu uz vezu** returns to the authorized visit and its review action. A local draft or queued operation cannot show the review action. The owner checks findings, photos and the customer preview in the regular review and explicitly issues the revision. Issuance opens **PDF i deljenje**, where the render status and customer-link controls appear. TIM technicians keep the field-only handoff.
+
+## M11.1 Directions from assigned visits
+
+On **Danas** and the online field visit, **Otvori u Google mapama** opens driving directions in a new tab and leaves the visit and any unsaved input open. The request sends only the saved site address as its destination and suppresses the referring page. When an address is missing, the field view explains the problem and office roles can open the site register to correct it. Downloaded visit address and clipboard support are covered by M11.2.
+
+## M11.2 Address on a downloaded visit
+
+The downloaded visit displays the address already captured in its authorized bundle. Use **Kopiraj adresu** online or offline. If the browser rejects clipboard access, the address appears in a focused, selected field for manual copying. The Maps link opens separately from the form. Routing availability depends on the device and its map app. The address and controls are rendered only while the downloaded visit is available to the active account and workspace.

@@ -8,7 +8,7 @@ import pg from "pg";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { createReportFixture } from "./report-fixture";
-import { createVerificationFixture, decideEnrollmentFixture } from "./auth-fixtures";
+import { createVerificationFixture, decideEnrollmentFixture, submitAndApproveWorkspaceFixture } from "./auth-fixtures";
 async function login(
   page: Page,
   email: string,
@@ -290,8 +290,12 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
   await context.route("**/api/field/offline-photos/**", (route) =>
     route.abort(),
   );
+  const address = "Bulevar kneza Miloša 42 & prolaz B, Čačak";
+  const otherOwner = await createVerificationFixture();
   const oldTab = await context.newPage();
+  const copy = oldTab.getByRole("button", { name: "Kopiraj adresu", exact: true });
   try {
+    await fixture.db.query("update public.sites set address=$1 where id=$2", [address, fixture.siteId]);
     await fixture.db.query(
       "delete from public.visit_assignees where organization_id=$1 and visit_id=$2",
       [orgA, unassigned.visitId],
@@ -312,7 +316,30 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
     await expect(
       card.getByText("Dostupno bez veze · lokalni unos", { exact: true }),
     ).toBeVisible();
+    await context.setOffline(true);
     await oldTab.goto(`/offline/v1/index.html?visit=${fixture.visitId}`);
+    await expect(oldTab.getByText(address, { exact: true })).toBeVisible();
+    await oldTab.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        configurable: true,
+        value: () => Promise.reject(new Error("clipboard denied")),
+      });
+    });
+    await copy.click();
+    const manual = oldTab.getByRole("textbox", { name: "Adresa za ručno kopiranje" });
+    await expect(manual).toHaveValue(address);
+    await expect(manual).toBeFocused();
+    expect(await manual.evaluate((element: HTMLInputElement) => [
+      element.selectionStart, element.selectionEnd,
+    ])).toEqual([0, address.length]);
+    await oldTab.evaluate((value) => {
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        configurable: true,
+        value: (copied: string) => copied === value ? Promise.resolve() : Promise.reject(new Error("wrong address")),
+      });
+    }, address);
+    await copy.click();
+    await expect(oldTab.getByText("Adresa je kopirana.", { exact: true })).toBeVisible();
     await expect(
       oldTab.getByRole("heading", { name: fixture.siteName, exact: true }),
     ).toBeVisible();
@@ -321,6 +348,14 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
     await expect(editor.getByRole("status")).toHaveText(
       "Sačuvano na telefonu · nije poslato.",
     );
+    await context.setOffline(false);
+    await context.route("https://www.google.com/maps/dir/**", (route) => route.fulfill({ body: "Google Maps" }));
+    const directions = oldTab.getByRole("link", { name: "Otvori u Google mapama" });
+    const url = new URL((await directions.getAttribute("href"))!);
+    expect(Object.fromEntries(url.searchParams)).toEqual({ api: "1", travelmode: "driving", destination: address });
+    const [popup] = await Promise.all([oldTab.waitForEvent("popup"), directions.click()]);
+    await popup.close();
+    await expect(editor.getByLabel("Nalaz", { exact: true })).toHaveValue("Workspace A draft");
     const photoPanel = oldTab.getByRole("region", {
       name: "Fotografije na telefonu KL-01",
       exact: true,
@@ -368,6 +403,8 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
     await expect(
       oldTab.getByText(fixture.siteName, { exact: true }),
     ).toHaveCount(0);
+    await expect(oldTab.getByText(address, { exact: true })).toHaveCount(0);
+    await expect(copy).toHaveCount(0);
     expect(
       (await page.request.get(`/api/field/visits/${fixture.visitId}`)).status(),
     ).toBe(404);
@@ -436,6 +473,8 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
     await expect(
       page.getByRole("heading", { name: "Poseta nije preuzeta", exact: true }),
     ).toBeVisible();
+    await expect(page.getByText(address, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Otvori u Google mapama" })).toHaveCount(0);
     await page.goto("/today");
     await page.getByRole("button", { name: "Odjavi se", exact: true }).click();
     await page
@@ -443,7 +482,10 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
       .getByRole("button", { name: "Zadrži na uređaju i nastavi", exact: true })
       .click();
     await expect(page).toHaveURL(/\/sign-in/);
-    await login(page, "owner.b@hvac.example.invalid");
+    await page.goto(`/auth/confirm?token_hash=${otherOwner.tokenHash}&type=signup`);
+    await page.goto("/onboarding?intent=business");
+    await page.getByLabel("Naziv firme").fill("Offline other account");
+    await submitAndApproveWorkspaceFixture(page);
     await page.goto("/today");
     await expect(
       page.getByText("Nalog i radni prostor su potvrđeni za ovaj telefon.", {
@@ -461,6 +503,8 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
     await expect(page.getByText(fixture.siteName, { exact: true })).toHaveCount(
       0,
     );
+    await expect(page.getByText(address, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Kopiraj adresu" })).toHaveCount(0);
     await page.screenshot({
       path: info.outputPath("isolated-offline-visit.png"),
       fullPage: true,
@@ -471,6 +515,6 @@ test("workspace and account changes isolate downloaded data; denied and withdraw
     await fixture.dispose();
     await unassigned.dispose();
     await api.auth.signOut({ scope: "local" });
-    await identity.dispose();
+    try { await identity.dispose(); } finally { await otherOwner.dispose(); }
   }
 });
