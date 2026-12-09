@@ -1,4 +1,6 @@
 "use server";
+import { invitationMailMode } from "@/lib/invitation-mail/settings";
+import { sealInvitation } from "@/lib/invitation-mail/envelope";
 import { rotateOfflineEpoch } from "@/lib/offline/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -33,6 +35,8 @@ function databaseFailure(error: {
 }): MutationState {
   if (error.message === "tim_plan_required")
     return fail("Pozivi i upravljanje timom dostupni su uz TIM plan.");
+  if (error.message === "invitation_mail_cooldown")
+    return fail("Sačekajte minut od poslednjeg slanja na ovu adresu ili napravite link za kopiranje.");
   if (error.message === "workspace_capacity_reached")
     return fail("Nema slobodnih mesta. Proverite aktivne članove i rezervisane pozive.");
   if (error.message === "explicit_owner_promotion_required")
@@ -144,20 +148,50 @@ export async function createInvitation(
       values,
     };
   const { organizationId, operationId, email, role, token } = parsed.data;
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("create_workspace_invitation", {
+  const send = form.get("delivery") === "email";
+  const args = {
     p_organization_id: organizationId,
     p_operation_id: operationId,
     p_email: email,
     p_role: role,
     p_token_hash: hashInvitation(token),
-  });
+  };
+  const source = form.get("sourceId");
+  const parsedSource = source === null ? undefined : idSchema.safeParse(source);
+  if (parsedSource && !parsedSource.success) return fail();
+  let envelope: string | undefined;
+  if (send || parsedSource?.success) {
+    const { workspace } = await requireWorkspace(["owner"]);
+    if (workspace.organization.id !== organizationId) return fail("Poziv mora pripadati izabranoj firmi.");
+    if (send) try {
+      if (!invitationMailMode(appOrigin())) {
+        return fail("Slanje imejlom trenutno nije podešeno.");
+      }
+      envelope = sealInvitation(token, `${organizationId}:${operationId}`);
+    } catch {
+      return fail("Slanje imejlom trenutno nije podešeno.");
+    }
+  }
+  const supabase = await createSupabaseServerClient();
+  const { error } = parsedSource?.success
+    ? await supabase.rpc("replace_team_invitation", {
+        p_organization_id: organizationId,
+        p_source_id: parsedSource.data,
+        p_operation_id: operationId,
+        p_role: role,
+        p_token_hash: args.p_token_hash,
+        p_envelope: envelope,
+      })
+    : envelope
+      ? await supabase.rpc("create_emailed_invitation", { ...args, p_envelope: envelope })
+      : await supabase.rpc("create_workspace_invitation", args);
   if (error) return { ...databaseFailure(error), values };
   revalidatePath("/settings/team");
   return {
     status: "success",
-    message:
-      "Poziv je napravljen. Kopirajte link i prosledite ga pozvanoj osobi.",
+    message: send
+      ? "Poziv je stavljen u red za slanje."
+      : "Poziv je napravljen. Kopirajte link i prosledite ga pozvanoj osobi.",
     invitationUrl: `${appOrigin()}/invite/${token}`,
     values,
   };

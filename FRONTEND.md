@@ -326,3 +326,11 @@ On **Danas** and the online field visit, **Otvori u Google mapama** opens drivin
 ## M11.2 Address on a downloaded visit
 
 The downloaded visit displays the address already captured in its authorized bundle. Use **Kopiraj adresu** online or offline. If the browser rejects clipboard access, the address appears in a focused, selected field for manual copying. The Maps link opens separately from the form. Routing availability depends on the device and its map app. The address and controls are rendered only while the downloaded visit is available to the active account and workspace.
+
+### M12.1 local team mail
+
+When local invitation mail is enabled, the TIM owner can choose **Pošalji imejlom** while creating a team invite. The form confirms queuing and still offers **Kopiraj link**. Opening the email link shows the standard invitation page. The member joins after signing in with the matching confirmed address and selecting **Prihvati poziv**.
+
+### M12.2 invitation recovery
+
+**Tim i pozivi** distinguishes mail delivery from invitation acceptance. Use **Osveži statuse poziva** to reload provider state. For unknown delivery, check the recipient's inbox before sending a replacement. **Ponovo pozovi** creates a fresh link to copy and **Zameni i pošalji imejlom** creates and queues a new link for the recorded recipient. A replacement revokes the previous pending link. Copy the new link while it is visible.

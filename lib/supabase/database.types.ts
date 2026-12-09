@@ -447,6 +447,31 @@ export type Database = {
         };
         Returns: string;
       };
+      create_emailed_invitation: {
+        Args: Database["public"]["Functions"]["create_workspace_invitation"]["Args"] & { p_envelope: string };
+        Returns: string;
+      };
+      replace_team_invitation: {
+        Args: {
+          p_organization_id: string;
+          p_source_id: string;
+          p_operation_id: string;
+          p_role: string;
+          p_token_hash: string;
+          p_envelope?: string;
+        };
+        Returns: string;
+      };
+      workspace_invitation_delivery: {
+        Args: { p_organization_id: string };
+        Returns: {
+          invitation_id: string;
+          state: string;
+          attempts: number;
+          retry_at: string | null;
+          cooldown_until: string;
+        }[];
+      };
       lookup_workspace_invitation: {
         Args: { p_token_hash: string };
         Returns: {

@@ -319,3 +319,11 @@ Migration 065 keeps the operator account allowlist private. The browser wrappers
 ### M10.1 Solo scheduling
 
 Migration 066 resolves the Solo assignee from the active owner membership inside the organization lock. An immediate start inserts the visit, assignee, planned items and operation receipt in one transaction and sets the visit to in progress. The receipt is scoped by organization, actor and operation ID. Changed payloads under the same operation ID conflict. The advance, return and recurrence commands derive the same assignee in Solo. TIM assignment inputs continue through the existing scheduler and plan validation.
+
+### M12.1 invitation outbox
+
+Migration 067 adds private `invitation_mail` records keyed by invitation operation with organization, actor, state and lease timestamps. The restricted `hvac_invitation_sender` role can claim and finish via `hvac_mail`. It has no direct outbox table access. Get the recipient from the live stored invitation. An expired envelope or stale invitation is suppressed on claim, and a timed-out lease ends in unknown without automatic resend.
+
+### M12.2 delivery state
+
+Migration 068 adds attempt counts, retry scheduling and the accepted message reference. The owner-scoped projection exposes delivery state independently of membership acceptance. The sender role gets only claim, prepare and finish commands. Prepare checks the live invitation and TIM plan under the organization lock. Finish checks the lease before queuing a bounded safe retry or clearing the payload on a terminal result.

@@ -95,3 +95,17 @@ The offline visit reuses the address saved in its existing authorized bundle. Th
 Phone-width and desktop Chromium checks passed for offline address access, clipboard success and fallback, preserved draft, and hidden address after account or company changes and assignment withdrawal. The browser test intercepted Google Maps. Native Android and iOS handoff still needs verification on physical devices. The offline shell build, type checking, targeted ESLint, 16 unit checks and diff validation passed.
 
 The two online directions regression cases also passed at phone and desktop widths. M12.1 is next.
+
+## M12.1 Local team invitation mail
+
+Migration 067 is applied locally. The TIM owner's **Pošalji imejlom** action atomically creates an invitation and a deduplicated mail job. A separate restricted worker reads the live recipient from the invitation and opens the short-lived encrypted envelope to deliver to the loopback test inbox. The existing copy and acceptance flows remain available. See the local inbox and worker configuration in ARCHITECTURE.md.
+
+Both Playwright viewport cases passed with actual Inbucket delivery to two fictional recipients per case, acceptance by an existing and newly confirmed account, harmless anonymous scanner requests, replay deduplication, restricted table access and envelope erasure. TypeScript, targeted ESLint, all 16 unit checks and diff validation passed. M12.2 covers delivery status, recovery and staging.
+
+## M12.2 Invitation mail recovery
+
+Migration 068 is applied to local development. The TIM owner sees SMTP delivery state independently of membership acceptance, can refresh status and can replace the link for copying or email. The server enforces the same seat reservation and a 60-second email cooldown per company and recipient. The worker rechecks the live invitation just before SMTP handoff. Explicit temporary SMTP rejection retries at most twice, permanent rejection fails and ambiguous handoff remains unknown for a manual decision.
+
+Local Inbucket records actual receipt. The authenticated HTTPS SMTP mode requires runtime credentials and a verified sender as documented in ARCHITECTURE.md. Controlled staging inbox receipt, confirmation and acceptance remain pending until staging is available.
+
+The phone and desktop Playwright cases passed with actual local inbox deliveries, wrong-account denial, matching-account acceptance, duplicate request replay, SMTP 451 and 550, a timeout after DATA, cooldown, replacement while capacity was full, and suppression of revoked, replaced, expired and consumed invitations. TypeScript, targeted ESLint, 16 unit checks, SMTP configuration assertions and diff validation passed.

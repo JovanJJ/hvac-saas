@@ -37,7 +37,8 @@
     "pretest:e2e": "npm run offline:build",
     "worker:maintenance": "tsx --env-file=.env src/worker/main.ts --maintenance-only",
     "mail:external": "node scripts/configure-external-mail.mjs",
-    "mail:external:check": "node scripts/configure-external-mail.mjs --check"
+    "mail:external:check": "node scripts/configure-external-mail.mjs --check",
+    "worker:invitations": "tsx --env-file=.env src/invitation-mail/main.ts"
   },
   "dependencies": {
     "@next/env": "16.4.6",
@@ -47,6 +48,7 @@
     "cloudinary": "2.10.0",
     "fflate": "0.8.3",
     "next": "16.4.6",
+    "nodemailer": "^10.6.5",
     "pdf-lib": "1.17.1",
     "pg": "8.23.1",
     "playwright-core": "1.65.1",
@@ -62,6 +64,7 @@
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",

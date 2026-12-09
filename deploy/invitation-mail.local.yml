@@ -1,0 +1,6 @@
+services:
+  inbox:
+    image: inbucket/inbucket:3.0.3
+    ports:
+      - "127.0.0.1:9001:9000"
+      - "127.0.0.1:2525:2500"

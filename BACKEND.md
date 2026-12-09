@@ -339,3 +339,13 @@ The **Zahtevi**, **Istorija odluka** and **Pretraga** views page through their r
 ## M10.1 Solo visit start
 
 Migration 066 adds the authenticated `start_solo_visit` command. Within the organization lock, it requires a verified active Solo owner, validates the active site, customer, systems and submitted site-local times, and reuses the scheduling insert. It records the actual start timestamp and the operation receipt in the same transaction. Matching retries return the original visit ID. The advance, return and maintenance write commands derive the Solo owner membership under the same lock. TIM commands keep their explicit assignment inputs.
+
+### M12.1 invitation delivery
+
+`create_emailed_invitation` uses the same owner/TIM authorization, seat reservation and reissue logic as copy-only creation. In the same transaction it stores one encrypted delivery request per invitation operation. The sender claims a lease through `hvac_mail`, takes the recipient and metadata from the stored live invitation, checks the decrypted token's digest, and builds the existing invitation URL from the configured app origin. The 30-minute envelope is scoped to the organization and invitation. Terminal delivery results erase the envelope. SMTP acceptance is independent of membership acceptance. Viewing an invite is a read. Accepting it still requires the matching verified identity and an explicit action.
+
+### M12.2 invitation recovery
+
+The sender claims a lease, then validates the live invitation again immediately before handing the message to SMTP. Revoked, superseded, expired or consumed invitations are suppressed. An explicit temporary SMTP rejection can retry after 10 and 20 seconds, within the original envelope's 30-minute lifetime, for up to three attempts. Permanent rejection fails immediately. Missing or ambiguous acknowledgement and an expired sending lease become unknown. These jobs do not retry automatically. The sender erases the envelope in terminal states.
+
+The TIM owner can create a replacement link to copy or create a replacement and email it. Replacement resolves the stored recipient, rejects stale source invitations and uses the existing seat reservation transaction. The previous pending link is revoked by the same transaction. Only one new email operation per organization and normalized address is admitted per 60 seconds. Replays of a committed operation keep their original queue entry. After a refresh, create a replacement if the original link is no longer displayed.

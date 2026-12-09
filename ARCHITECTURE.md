@@ -158,3 +158,15 @@ The enrollment CLI connects through a management database login with `hvac_enrol
 ### M9.3 web console boundary
 
 The console uses a separate operator sign-in route and a private allowlist of dedicated Supabase Auth accounts. Every directory or decision RPC checks the live allowlist, current AAL2 Auth session and verified TOTP factor. An active tenant member or the report worker cannot use the console. The web process uses the ordinary caller-key Supabase client and receives no management database credentials. Operator routes return private no-store responses, and directory search terms are submitted through Server Actions rather than URLs. The service worker's private data rules still apply.
+
+### M12.1 local invitation sender
+
+Start the separate inbox with `docker compose -p teren-invitation-mail -f deploy/invitation-mail.local.yml up -d`. SMTP binds to loopback on port 2525 and the inbox is at `http://127.0.0.1:9001`. This job does not change the Auth SMTP configuration. Set `INVITATION_MAIL_MODE=local` and the same 32-byte hex `INVITATION_MAIL_ENVELOPE_KEY` in the app and worker environments. Generate the key with `openssl rand -hex 32`. Configure the worker's `INVITATION_MAIL_DATABASE_URL` with a dedicated login granted only `hvac_invitation_sender`. Set `APP_URL` to the actual local application origin in both processes. Restart the app and run `npm run worker:invitations`. The M12.1 worker accepts loopback SMTP and app origins for local inbox testing. Keep the key and database credentials outside source control.
+
+Provision the sender login from a database administrator session. In `psql`, use `CREATE ROLE teren_invitation_sender LOGIN;`, `\password teren_invitation_sender`, and `GRANT hvac_invitation_sender TO teren_invitation_sender;`. Use that login and password in the worker database URL, adding the tenant suffix if the local pooler requires it. Give the app only the envelope key and mail mode.
+
+### M12.2 invitation delivery configuration
+
+For an HTTPS deployment, set `INVITATION_MAIL_MODE=smtp` and an explicit public HTTPS `APP_URL` in the app and worker. Share a runtime-only `INVITATION_MAIL_ENVELOPE_KEY` between those two processes. Give the worker a dedicated `INVITATION_MAIL_DATABASE_URL`, `INVITATION_SMTP_HOST`, `INVITATION_SMTP_PORT`, `INVITATION_SMTP_USER`, `INVITATION_SMTP_PASSWORD` and a verified `INVITATION_SMTP_FROM` address. The SMTP transport requires encryption via implicit TLS on port 465 or STARTTLS on other ports. Keep the mode unset where sending should be disabled. Restart both processes after configuration. Supabase Auth mail uses its own settings.
+
+An SMTP acceptance is the relay's answer. Before release, separately confirm receipt in a controlled staging inbox, follow the link, confirm the matching account and accept the invitation. Local recovery tests use only loopback relays. Staging inbox delivery still requires a staging origin and authorized recipient.

@@ -164,12 +164,18 @@ export function InvitationForm({
   organizationId,
   operationId,
   token,
+  mailEnabled = false,
+  sourceId,
+  superseded = false,
   email,
   role,
 }: {
   organizationId: string;
   operationId: string;
   token: string;
+  mailEnabled?: boolean;
+  sourceId?: string;
+  superseded?: boolean;
   email?: string;
   role?: Exclude<StaffRole, "owner">;
 }) {
@@ -178,12 +184,14 @@ export function InvitationForm({
     initialMutationState,
   );
   const [copied, setCopied] = useState(false);
+  if (superseded && !state.invitationUrl) return null;
   return (
     <form action={action} className="space-y-4" noValidate>
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="operationId" value={operationId} />
       <input type="hidden" name="token" value={token} />
-      {email ? (
+      {sourceId && <input type="hidden" name="sourceId" value={sourceId} />}
+      {!superseded && (email ? (
         <>
           <input type="hidden" name="email" value={email} />
           <RoleSelect value={role} />
@@ -200,7 +208,7 @@ export function InvitationForm({
           />
           <RoleSelect />
         </>
-      )}
+      ))}
       <Feedback state={state} />
       {state.invitationUrl && (
         <div className="rounded-md border border-[#dce4df] bg-[#f4f6f3] p-3">
@@ -228,9 +236,16 @@ export function InvitationForm({
           </p>
         </div>
       )}
-      <Submit pending={pending}>
-        {email ? "Ponovo pozovi" : "Napravi poziv"}
-      </Submit>
+      {!superseded && <div className="flex flex-wrap gap-2">
+        <Submit pending={pending}>
+          {email ? "Ponovo pozovi" : "Napravi poziv"}
+        </Submit>
+        {mailEnabled && (
+          <button className="button secondary" name="delivery" value="email" disabled={pending}>
+            {sourceId ? "Zameni i pošalji imejlom" : "Pošalji imejlom"}
+          </button>
+        )}
+      </div>}
     </form>
   );
 }
