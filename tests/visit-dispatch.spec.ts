@@ -35,12 +35,12 @@ test("a coordinator sends only to an assigned member who can switch companies wi
     await tab.getByLabel("Željeni plan").selectOption(plan);
     return submitAndApproveWorkspaceFixture(tab);
   }
-  async function rpc(userId: string, org: string, visitId: string, memberId: string, operationId: string) {
+  async function asActor(userId: string, sql: string, params: unknown[]) {
     await db.query("begin");
     try {
       await db.query("set local role authenticated");
       await db.query("select set_config('request.jwt.claim.sub',$1,true)", [userId]);
-      const result = await db.query("select public.queue_visit_dispatch($1,$2,$3,$4) as id", [org, visitId, memberId, operationId]);
+      const result = await db.query(sql, params);
       await db.query("commit");
       return result.rows[0].id;
     } catch (error) {
@@ -48,6 +48,9 @@ test("a coordinator sends only to an assigned member who can switch companies wi
       throw error;
     }
   }
+
+  const rpc = (userId: string, org: string, visitId: string, memberId: string, operationId: string) =>
+    asActor(userId, "select public.queue_visit_dispatch($1,$2,$3,$4) as id", [org, visitId, memberId, operationId]);
 
   try {
     await db.query(`create role ${pg.escapeIdentifier(workerRole)} login password ${pg.escapeLiteral(password)} in role hvac_invitation_sender`);
@@ -66,6 +69,9 @@ test("a coordinator sends only to an assigned member who can switch companies wi
     fixtures.push(localVisit);
     const visitPath = `/visits/${visit.visitId}`;
     const schedulePath = `/schedule/${visit.visitId}`;
+    await expect(rpc(coordinator.id, org, visit.visitId, memberIds[1], randomUUID()))
+      .rejects.toMatchObject({ message: "dispatch_pilot_disabled" });
+    await db.query("insert into hvac_private.visit_dispatch_pilots values($1)", [org]);
     const dispatchForm = (tab: Page) => tab.getByRole("form", { name: "Slanje linka za posetu" });
     await page.goto(schedulePath);
     await expect(dispatchForm(page)).toBeVisible();
@@ -91,13 +97,16 @@ test("a coordinator sends only to an assigned member who can switch companies wi
     await form.getByLabel("Primalac linka").selectOption(memberIds[1]);
     const op = await form.locator('input[name="operationId"]').inputValue();
     await form.getByRole("button", { name: "Pošalji link za posetu" }).click();
-    await expect(form.getByText("Link za posetu je stavljen u red za slanje.")).toBeVisible();
+    const deliverySection = page.getByRole("region", { name: "Isporuka linkova za posetu" });
+    await expect(coordPage.getByRole("region", { name: "Isporuka linkova za posetu" }).getByText(/Čeka slanje/)).toBeVisible();
     expect(await rpc(coordinator.id, org, visit.visitId, memberIds[1], op)).toBe(op);
 
     const output = await execute(process.execPath, ["--import", "tsx", "src/invitation-mail/main.ts", "--once"], {
       env: { ...process.env, APP_URL: baseURL, INVITATION_MAIL_DATABASE_URL: connection.href },
     }).catch(() => { throw new Error("The restricted mail worker failed."); });
     expect(output.stdout).toContain('"visitDispatch":"accepted"');
+    await page.reload();
+    await expect(deliverySection.getByText(/SMTP server je prihvatio poruku/)).toBeVisible();
     const inbox = "http://127.0.0.1:9001/api/v1/mailbox/" + technician.email.split("@")[0];
     await expect.poll(async () => (await (await request.get(inbox)).json()).length).toBe(1);
     const [entry] = await (await request.get(inbox)).json();
@@ -138,8 +147,78 @@ test("a coordinator sends only to an assigned member who can switch companies wi
     await expect(field).toHaveURL(/\/today$/);
     await field.goto(`/offline/v2/index.html?visit=${localVisit.visitId}`);
     await expect(editor.getByLabel("Nalaz", { exact: true })).toHaveValue("Lokalni nacrt pre promene firme");
+
+    const mailState = async (id: string) => (await db.query(
+      "select state,attempts from hvac_private.visit_dispatch_mail where operation_id=$1", [id],
+    )).rows[0];
+    const age = (id: string) => db.query(
+      "update hvac_private.visit_dispatch_mail set created_at=now()-interval '2 minutes' where operation_id=$1", [id],
+    );
+    const updateSchedule = async (kind: string, data: unknown) => {
+      const { rows: [{ version }] } = await db.query("select version from public.visits where id=$1", [visit.visitId]);
+      return asActor(coordinator.id, "select public.schedule_visit_command($1,$2,$3,$4,$5,$6) as id",
+        [org, visit.visitId, randomUUID(), kind, version, JSON.stringify(data)]);
+    };
+    const snapshot = async () => (await db.query(`
+      select (select count(*)::int from public.visits where organization_id=$1) visits,
+        (select count(*)::int from public.memberships where organization_id=$1) members
+    `, [org])).rows[0];
+    const before = await snapshot();
+    await age(op);
+    const uncertain = randomUUID();
+    await rpc(coordinator.id, org, visit.visitId, memberIds[1], uncertain);
+    // Rewriting the same assignment set must keep its queued delivery.
+    await updateSchedule("reassign", { members: [memberIds[1]] });
+    expect(await mailState(uncertain)).toEqual({ state: "queued", attempts: 0 });
+    const sender = new pg.Client({ connectionString: connection.href });
+    await sender.connect();
+    try {
+      async function finish(outcome: string) {
+        const { rows: [{ job }] } = await sender.query("select hvac_mail.claim_visit_dispatch() as job");
+        expect(job.id).toBe(uncertain);
+        const { rows: [prepared] } = await sender.query("select hvac_mail.prepare_visit_dispatch($1,$2) as job", [job.id, job.lease]);
+        expect(prepared.job).toMatchObject({ email: technician.email, visitId: visit.visitId });
+        const { rows: [finished] } = await sender.query("select hvac_mail.finish_visit_dispatch($1,$2,$3,null) as state", [job.id, job.lease, outcome]);
+        return finished.state;
+      }
+      expect(await finish("retry")).toBe("queued");
+      await page.reload();
+      await expect(deliverySection.getByText(/Sledeći pokušaj/)).toBeVisible();
+      expect((await sender.query("select hvac_mail.claim_visit_dispatch() as job")).rows[0].job).toBeNull();
+      await db.query("update hvac_private.visit_dispatch_mail set available_at=now() where operation_id=$1", [uncertain]);
+      expect(await finish("unknown")).toBe("unknown");
+      expect((await sender.query("select hvac_mail.claim_visit_dispatch() as job")).rows[0].job).toBeNull();
+    } finally {
+      await sender.end();
+    }
+    await age(uncertain);
+    await expect(asActor(owner.id, "select public.retry_visit_dispatch($1,$2,$3,$4,$5,false) as id",
+      [org, visit.visitId, memberIds[1], randomUUID(), uncertain])).rejects.toMatchObject({ message: "dispatch_confirmation_required" });
+    await page.reload();
+    await expect(deliverySection.getByText(/Ishod slanja nije poznat/)).toBeVisible();
+    const retry = deliverySection.locator("form").filter({ has: page.getByRole("button", { name: "Pokušaj ponovo", exact: true }) });
+    await retry.getByRole("checkbox").check();
+    const replacement = await retry.locator('input[name="operationId"]').inputValue();
+    await retry.getByRole("button", { name: "Pokušaj ponovo", exact: true }).click();
+    await expect.poll(() => mailState(replacement)).toEqual({ state: "queued", attempts: 0 });
+    expect(await asActor(owner.id, "select public.retry_visit_dispatch($1,$2,$3,$4,$5,true) as id",
+      [org, visit.visitId, memberIds[1], replacement, uncertain])).toBe(replacement);
+    expect((await db.query("select count(*)::int n from hvac_private.visit_dispatch_mail where retry_of=$1", [uncertain])).rows[0].n).toBe(1);
+
+    await updateSchedule("reassign", { members: [memberIds[2]] });
+    expect(await mailState(replacement)).toEqual({ state: "expired", attempts: 0 });
+    await field.goto(visitPath);
+    await expect(field.getByRole("heading", { name: "Stranica nije dostupna" })).toBeVisible();
+    const cancelled = randomUUID();
+    await rpc(coordinator.id, org, visit.visitId, memberIds[2], cancelled);
+    await updateSchedule("cancel", { reason: "Fiktivno otkazivanje" });
+    expect(await mailState(cancelled)).toEqual({ state: "expired", attempts: 0 });
+    expect(await snapshot()).toEqual(before);
+    expect((await (await request.get(inbox)).json()).length).toBe(1);
+
   } finally {
     for (const context of contexts) await context.close();
+    for (const fixture of fixtures) await db.query("delete from hvac_private.schedule_events where visit_id=$1", [fixture.visitId]);
     await db.query(`drop role if exists ${pg.escapeIdentifier(workerRole)}`);
     await db.end();
     for (const fixture of fixtures.reverse()) await fixture.dispose();

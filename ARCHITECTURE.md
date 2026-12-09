@@ -174,3 +174,9 @@ An SMTP acceptance is the relay's answer. Before release, separately confirm rec
 ### M13.1 Visit dispatch
 
 Set `VISIT_DISPATCH_MAIL_ENABLED=true` in the app and the existing `worker:invitations` process to enable optional TIM dispatch on that deployment. It shares the M12 relay and inbox configuration. The visit-dispatch queue has no invitation token or secret link. Leave the flag unset on deployments that do not use it.
+
+### M13.2 Pilot enrollment and release evidence
+
+Enable `VISIT_DISPATCH_MAIL_ENABLED=true` in the app and shared worker only for deployments participating in the pilot. For each TIM company with a documented missed-dispatch case, insert its ID into `hvac_private.visit_dispatch_pilots` from an administrator connection. Remove that row to stop new sends and suppress jobs still waiting for dispatch. A send already handed to SMTP can finish independently. Installation does not enroll existing companies. Local browser and SMTP evidence belongs in PROJECT_STATE.md. Review that evidence and confirm staging delivery before a pilot release.
+
+The enrollment command is `INSERT INTO hvac_private.visit_dispatch_pilots (organization_id) VALUES ('ORG_UUID') ON CONFLICT DO NOTHING;`. To disable that company, delete its row by organization ID. Keep the global flag unset in restored environments and record the approved company and missed-dispatch scenario before enrollment.

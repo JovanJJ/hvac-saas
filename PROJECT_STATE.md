@@ -115,3 +115,9 @@ The phone and desktop Playwright cases passed with actual local inbox deliveries
 Migration 069 is applied locally. With visit dispatch enabled, TIM owners and coordinators can queue a normal visit link to an eligible assignee from schedule detail. The database resolves the verified recipient, and the shared restricted worker sends the minimal email. An assignee using another company is offered the existing guarded company switch. M13.2 covers delivery status, recovery and the release evidence.
 
 Four Playwright cases passed on phone and desktop, covering actual local Inbox dispatch, coordinator authorization, arbitrary recipient and technician denial, repeat operation deduplication, anonymous sign-in, forwarded-link denial, and a two-company switch with an offline draft restored afterward. The existing invitation recovery cases passed against the shared sender. TypeScript, targeted ESLint, 16 unit checks and diff validation passed.
+
+## M13.2 Dispatch status, retry and pilot gate
+
+Migration 070 is applied locally. The schedule shows latest delivery by assignee. The worker uses bounded automatic retries for definite temporary SMTP rejections. Unknown outcomes require an explicit manual retry. Reassignment and cancellation stop stale queued mail, while unchanged assignments retain their queue entries. Both the app/worker flag and explicit database pilot enrollment are required for use.
+
+Both Playwright viewport cases passed with one actual Inbucket delivery each. They checked status, scheduled retry, unknown confirmation, manual retry replay, stale queued cancellation on reassignment and cancellation, denial of forwarded and formerly assigned links, and preservation of visit and membership counts. All 16 unit checks, TypeScript, targeted ESLint and diff validation passed. No existing company was enrolled in the pilot. Controlled staging delivery and pilot approval remain pending.

@@ -353,3 +353,9 @@ The TIM owner can create a replacement link to copy or create a replacement and 
 ### M13.1 Visit dispatch
 
 An active TIM owner or coordinator queues an operation for one eligible assignment from a scheduled or in-progress visit. The database resolves the recipient from the live membership and verified Auth email. The worker rechecks the assignment just before SMTP. The email contains the company and canonical authenticated visit URL. A recipient with another active company can open the assigned company through the standard workspace switch and device-work guard. The normal visit read still authorizes the visit after switching. Anonymous requests go through sign-in with the same visit destination.
+
+### M13.2 Dispatch recovery
+
+Dispatch status is scoped to the visit and assignee. SMTP acceptance records the relay response separately from visit progress. A temporary SMTP rejection permits two automatic retries after 10 and 20 seconds while the original 30-minute send window remains open. Unknown acknowledgement requires a deliberate manual retry with confirmation. Manual retries verify the latest failed or unknown operation, preserve the same visit and enable the usual cooldown checks. Matching replays return the existing operation.
+
+Reassignment and cancellation stop queued jobs in the same transaction. Reassignment validates the final assignment set so rewriting the same assignee preserves their queued job. Immediately before mail handoff the worker checks pilot enrollment, visit state, current assignment, active membership and verified address. Opening the authenticated visit link continues to require current access.

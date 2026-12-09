@@ -455,6 +455,20 @@ export type Database = {
         Args: { p_organization_id: string; p_visit_id: string; p_membership_id: string; p_operation_id: string };
         Returns: string;
       };
+      retry_visit_dispatch: {
+        Args: Database["public"]["Functions"]["queue_visit_dispatch"]["Args"] & {
+          p_source_id: string;
+          p_confirm_unknown: boolean;
+        };
+        Returns: string;
+      };
+      visit_dispatch_status: {
+        Args: { p_organization_id: string; p_visit_id: string };
+        Returns: {
+          operation_id: string; membership_id: string; state: string;
+          attempts: number; created_at: string; retry_at: string | null;
+        }[];
+      };
       assigned_dispatch_workspace: {
         Args: { p_visit_id: string };
         Returns: string | null;

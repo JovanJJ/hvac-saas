@@ -87,7 +87,7 @@ async function processVisitDispatch() {
       `Firma ${company} vam je dodelila servisnu posetu. Otvorite je uz prijavu:\n${origin}/visits/${visitId}\n`);
     const { rows: [finished] } = await db.query<{ state: string }>(
       "select hvac_mail.finish_visit_dispatch($1,$2,$3,$4) as state",
-      [id, lease, outcome.state === "retry" ? "failed" : outcome.state, outcome.reference ?? null],
+      [id, lease, outcome.state, outcome.reference ?? null],
     );
     console.info(JSON.stringify({ visitDispatch: finished.state }));
   }

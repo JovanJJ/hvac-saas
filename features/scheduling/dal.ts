@@ -47,7 +47,7 @@ export async function scheduleDetail(id: string) {
   });
   if (error?.code === "42501") notFound();
   if (error) throw new Error("Detalji rasporeda nisu dostupni.");
-  const [staff, dispatch] = await Promise.all([
+  const [staff, dispatch, delivery] = await Promise.all([
     ownerRoster(context.workspace.organization.id),
     visitDispatchEnabled(appOrigin())
       ? client.rpc("visit_dispatch_recipients", {
@@ -55,6 +55,18 @@ export async function scheduleDetail(id: string) {
           p_visit_id: id,
         })
       : null,
+    visitDispatchEnabled(appOrigin())
+      ? client.rpc("visit_dispatch_status", {
+          p_organization_id: context.workspace.organization.id,
+          p_visit_id: id,
+        })
+      : null,
   ]);
-  return { detail: data as unknown as ScheduleDetail, staff, dispatchRecipients: dispatch?.data ?? [] };
+  return {
+    detail: data as unknown as ScheduleDetail,
+    staff,
+    dispatchRecipients: dispatch?.data ?? [],
+    dispatchStatus: delivery?.data ?? [],
+    dispatchStatusUnavailable: Boolean(delivery?.error),
+  };
 }

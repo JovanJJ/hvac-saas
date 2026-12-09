@@ -338,3 +338,7 @@ When local invitation mail is enabled, the TIM owner can choose **Pošalji imejl
 ### M13.1 Assigned visit email
 
 When dispatch is enabled, a TIM owner or coordinator can select one eligible assignee on **Raspored posete** and choose **Pošalji link za posetu**. The acknowledgement confirms queuing. The email opens the existing authenticated visit. If the recipient has another firm active, the visit offers to open the assigned firm with the standard device-work confirmation. The email link grants no assignment or membership.
+
+### M13.2 Visit delivery status
+
+Schedule detail shows the latest dispatch status for each assignee, with a refresh action and retry timing when applicable. A currently eligible assignee can receive a manual retry after failed or unknown delivery. Unknown delivery prompts the dispatcher to check receipt and explicitly confirm a repeat. Previously delivered links still require the normal visit authorization.

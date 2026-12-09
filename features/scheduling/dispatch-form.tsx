@@ -34,3 +34,38 @@ export function VisitDispatchForm({
     </form>
   );
 }
+
+
+export function RetryVisitDispatchForm({
+  visitId,
+  operationId,
+  membershipId,
+  sourceId,
+  uncertain,
+}: {
+  visitId: string;
+  operationId: string;
+  membershipId: string;
+  sourceId: string;
+  uncertain: boolean;
+}) {
+  const [state, action, pending] = useActionState(queueVisitDispatch, initialMutationState);
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="visitId" value={visitId} />
+      <input type="hidden" name="operationId" value={operationId} />
+      <input type="hidden" name="membershipId" value={membershipId} />
+      <input type="hidden" name="sourceId" value={sourceId} />
+      {uncertain && (
+        <label className="flex items-start gap-2">
+          <input className="w-auto" type="checkbox" name="confirmUnknown" value="yes" required />
+          <span>Proverio/la sam prijem i želim da ponovo pošaljem link.</span>
+        </label>
+      )}
+      <Feedback state={state} />
+      <button className="button secondary" disabled={pending || state.status === "success"}>
+        {pending ? "Slanje u red…" : "Pokušaj ponovo"}
+      </button>
+    </form>
+  );
+}

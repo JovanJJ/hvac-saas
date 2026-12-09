@@ -331,3 +331,7 @@ Migration 068 adds attempt counts, retry scheduling and the accepted message ref
 ### M13.1 Visit dispatch mail
 
 Migration 069 adds an operation-keyed private queue for organization, visit, recipient membership and initiating actor. The command checks plan, role, visit and verified active assignee. Identical replays converge, while a per-target cooldown and per-actor and per-organization limits bound new sends. The restricted mail worker leases and prepares jobs without direct queue access. The workspace switch lookup returns a company ID only for the current verified assignee of a dispatched visit.
+
+### M13.2 Dispatch recovery and pilot enrollment
+
+Migration 070 adds a private organization allowlist and attempt, retry timing and retry-source metadata to the dispatch queue. Owner/coordinator status reads are scoped to a visit and include the latest delivery for each assignee. Mutations retain the organization lock. Queued sends are marked expired when a visit is cancelled or its recipient is removed from the final assignment set. Worker leases and claim-time and pre-handoff checks protect the remaining lifecycle transitions.

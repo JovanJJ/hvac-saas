@@ -10,7 +10,7 @@ import { AuthLoading } from "@/features/auth/auth-screen";
 import { VisitList } from "@/features/operations/visit-list";
 import { visitStatusLabels } from "@/features/visits/model";
 import { scheduleSnapshot, scheduleDetail } from "./dal";
-import { VisitDispatchForm } from "./dispatch-form";
+import { RetryVisitDispatchForm, VisitDispatchForm } from "./dispatch-form";
 import { ScheduleChangeForm } from "./form";
 import { ScheduleWeek } from "./week";
 import {
@@ -150,8 +150,22 @@ export async function ScheduleBoard({
     </>
   );
 }
+const dispatchLabels: Record<string, string> = {
+  queued: "Čeka slanje",
+  sending: "Slanje u toku",
+  accepted: "SMTP server je prihvatio poruku",
+  failed: "Slanje nije uspelo",
+  unknown: "Ishod slanja nije poznat",
+  expired: "Slanje obustavljeno",
+};
+
 async function DetailContent({ id }: { id: string }) {
-  const { detail, staff, dispatchRecipients } = await scheduleDetail(id);
+  const { detail, staff, dispatchRecipients, dispatchStatus, dispatchStatusUnavailable } = await scheduleDetail(id);
+  const statusByMember = new Map(dispatchStatus.map((entry) => [entry.membership_id, entry.state]));
+  const newRecipients = dispatchRecipients.filter((member) => {
+    const status = statusByMember.get(member.membership_id);
+    return !status || status === "accepted" || status === "expired";
+  });
   const date = (instant: string) =>
     new Date(instant).toLocaleString("sr-Latn-RS", {
       timeZone: detail.timeZone,
@@ -188,8 +202,34 @@ async function DetailContent({ id }: { id: string }) {
       <Link className="button secondary" href={`/visits/${id}/review`}>
         Otvori nalaze posete
       </Link>
-      {dispatchRecipients.length > 0 && (
-        <VisitDispatchForm visitId={id} operationId={randomUUID()} recipients={dispatchRecipients} />
+      {newRecipients.length > 0 && (
+        <VisitDispatchForm visitId={id} operationId={randomUUID()} recipients={newRecipients} />
+      )}
+      {dispatchStatusUnavailable && <p role="status">Status slanja trenutno nije dostupan.</p>}
+      {dispatchStatus.length > 0 && (
+        <section className="card my-5 space-y-3" aria-label="Isporuka linkova za posetu">
+          <h2>Isporuka linkova za posetu</h2>
+          <form action={`/schedule/${id}`} method="get">
+            <button className="button secondary">Osveži statuse slanja</button>
+          </form>
+          {dispatchStatus.map((entry) => (
+            <article key={entry.operation_id} className="space-y-2">
+              <h3>{memberNames([entry.membership_id])}</h3>
+              <p>{dispatchLabels[entry.state]} · Pokušaja: {entry.attempts}/3</p>
+              {entry.retry_at && <p>Sledeći pokušaj: {date(entry.retry_at)}</p>}
+              {["failed", "unknown"].includes(entry.state) &&
+                dispatchRecipients.some((member) => member.membership_id === entry.membership_id) && (
+                  <RetryVisitDispatchForm
+                    visitId={id}
+                    operationId={randomUUID()}
+                    membershipId={entry.membership_id}
+                    sourceId={entry.operation_id}
+                    uncertain={entry.state === "unknown"}
+                  />
+                )}
+            </article>
+          ))}
+        </section>
       )}
       {editable ? (
         <>
