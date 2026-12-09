@@ -447,6 +447,18 @@ export type Database = {
         };
         Returns: string;
       };
+      visit_dispatch_recipients: {
+        Args: { p_organization_id: string; p_visit_id: string };
+        Returns: { membership_id: string; email: string }[];
+      };
+      queue_visit_dispatch: {
+        Args: { p_organization_id: string; p_visit_id: string; p_membership_id: string; p_operation_id: string };
+        Returns: string;
+      };
+      assigned_dispatch_workspace: {
+        Args: { p_visit_id: string };
+        Returns: string | null;
+      };
       create_emailed_invitation: {
         Args: Database["public"]["Functions"]["create_workspace_invitation"]["Args"] & { p_envelope: string };
         Returns: string;

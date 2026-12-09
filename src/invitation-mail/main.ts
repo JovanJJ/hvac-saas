@@ -3,10 +3,12 @@ import { setTimeout as delay } from "node:timers/promises";
 import nodemailer from "nodemailer";
 import pg from "pg";
 import { configuredAppOrigin } from "../../lib/app-origin";
-import { invitationSmtpSettings } from "../../lib/invitation-mail/settings";
+import { invitationSmtpSettings, visitDispatchEnabled } from "../../lib/invitation-mail/settings";
 import { openInvitation } from "../../lib/invitation-mail/envelope";
 
+type Delivery = { state: "accepted" | "failed" | "retry" | "unknown"; reference?: string };
 type Claim = { id: string; lease: string };
+type Dispatch = { email: string; company: string; visitId: string };
 type Job = {
   organizationId: string;
   company: string;
@@ -18,6 +20,7 @@ type Job = {
 };
 const origin = configuredAppOrigin(process.env);
 const { transport, from } = invitationSmtpSettings(origin);
+const dispatchEnabled = visitDispatchEnabled(origin);
 const connectionString = process.env.INVITATION_MAIL_DATABASE_URL;
 if (!connectionString || !/^[a-f0-9]{64}$/i.test(process.env.INVITATION_MAIL_ENVELOPE_KEY ?? "")) {
   throw new Error("invalid_invitation_mail_configuration");
@@ -36,7 +39,7 @@ const db = new pg.Client({ connectionString, connectionTimeoutMillis: 10000 });
 let stopping = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) process.once(signal, () => { stopping = true; });
 
-async function send(job: Job, id: string) {
+async function send(job: Job, id: string): Promise<Delivery> {
   let token: string;
   try {
     token = openInvitation(job.envelope, `${job.organizationId}:${id}`);
@@ -49,13 +52,16 @@ async function send(job: Job, id: string) {
     dateStyle: "long", timeStyle: "short", timeZone: "Europe/Belgrade",
   }).format(new Date(job.inviteExpiresAt));
   const role = job.role === "coordinator" ? "Koordinator" : "Tehničar";
+  return deliver(
+    job.email,
+    `Poziv za pristup firmi ${job.company}`,
+    `Pozvani ste da se pridružite firmi ${job.company}.\nUloga: ${role}\nPoziv važi do ${expiry} (Europe/Belgrade).\n\nOtvorite poziv i prijavite se ili registrujte ovom imejl adresom:\n${origin}/invite/${token}\n`,
+  );
+}
+
+async function deliver(email: string, subject: string, text: string): Promise<Delivery> {
   try {
-    const result = await relay.sendMail({
-      from,
-      to: { name: "", address: job.email },
-      subject: `Poziv za pristup firmi ${job.company}`,
-      text: `Pozvani ste da se pridružite firmi ${job.company}.\nUloga: ${role}\nPoziv važi do ${expiry} (Europe/Belgrade).\n\nOtvorite poziv i prijavite se ili registrujte ovom imejl adresom:\n${origin}/invite/${token}\n`,
-    });
+    const result = await relay.sendMail({ from, to: { name: "", address: email }, subject, text });
     return result.accepted.length === 1
       ? { state: "accepted", reference: result.messageId }
       : { state: "failed" };
@@ -66,6 +72,26 @@ async function send(job: Job, id: string) {
     }
     return { state: "unknown" };
   }
+}
+
+async function processVisitDispatch() {
+  const { rows: [row] } = await db.query<{ job: Claim | null }>("select hvac_mail.claim_visit_dispatch() as job");
+  if (!row.job) return false;
+  const { id, lease } = row.job;
+  const { rows: [prepared] } = await db.query<{ job: Dispatch | null }>(
+    "select hvac_mail.prepare_visit_dispatch($1,$2) as job", [id, lease],
+  );
+  if (prepared.job) {
+    const { email, company, visitId } = prepared.job;
+    const outcome = await deliver(email, "Dodeljena vam je servisna poseta",
+      `Firma ${company} vam je dodelila servisnu posetu. Otvorite je uz prijavu:\n${origin}/visits/${visitId}\n`);
+    const { rows: [finished] } = await db.query<{ state: string }>(
+      "select hvac_mail.finish_visit_dispatch($1,$2,$3,$4) as state",
+      [id, lease, outcome.state === "retry" ? "failed" : outcome.state, outcome.reference ?? null],
+    );
+    console.info(JSON.stringify({ visitDispatch: finished.state }));
+  }
+  return true;
 }
 
 async function main() {
@@ -86,7 +112,7 @@ async function main() {
           );
           console.info(JSON.stringify({ invitationMail: finished.state }));
         }
-      } else if (!process.argv.includes("--once")) {
+      } else if (!(dispatchEnabled && await processVisitDispatch()) && !process.argv.includes("--once")) {
         await delay(2000);
       }
     } while (!stopping && !process.argv.includes("--once"));

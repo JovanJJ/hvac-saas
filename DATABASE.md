@@ -327,3 +327,7 @@ Migration 067 adds private `invitation_mail` records keyed by invitation operati
 ### M12.2 delivery state
 
 Migration 068 adds attempt counts, retry scheduling and the accepted message reference. The owner-scoped projection exposes delivery state independently of membership acceptance. The sender role gets only claim, prepare and finish commands. Prepare checks the live invitation and TIM plan under the organization lock. Finish checks the lease before queuing a bounded safe retry or clearing the payload on a terminal result.
+
+### M13.1 Visit dispatch mail
+
+Migration 069 adds an operation-keyed private queue for organization, visit, recipient membership and initiating actor. The command checks plan, role, visit and verified active assignee. Identical replays converge, while a per-target cooldown and per-actor and per-organization limits bound new sends. The restricted mail worker leases and prepares jobs without direct queue access. The workspace switch lookup returns a company ID only for the current verified assignee of a dispatched visit.

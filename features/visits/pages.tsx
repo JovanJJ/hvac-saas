@@ -6,6 +6,7 @@ import { DraftBoundary } from "@/features/offline/draft-boundary";
 import Link from "next/link";
 import { returnSource } from "@/features/follow-ups/dal";
 import { randomUUID } from "node:crypto";
+import { WorkspaceChoice } from "@/features/workspaces/workspace-choice";
 import { SiteDirections } from "./site-directions";
 import { visitBundle, reviewQueue } from "./dal";
 import { ItemForm, TransitionForm } from "./forms";
@@ -32,7 +33,18 @@ export async function VisitWorkspace({
   id: string;
   office?: boolean;
 }) {
-  const { visit, context } = await visitBundle(id, office);
+  const result = await visitBundle(id, office);
+  if (!result.visit) {
+    const target = result.assignedWorkspace;
+    return (
+      <section className="card">
+        <h1>Izaberite firmu za ovu posetu</h1>
+        <p>Poseta vam je dodeljena u firmi {target.display_name}.</p>
+        <WorkspaceChoice id={target.id} name={target.display_name} next={`/visits/${id}`} />
+      </section>
+    );
+  }
+  const { visit, context } = result;
   const [source, photos, soloReview] = await Promise.all([
     returnSource(context.workspace.organization.id, id),
     attachments(context.workspace.organization.id, id),

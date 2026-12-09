@@ -109,3 +109,9 @@ Migration 068 is applied to local development. The TIM owner sees SMTP delivery 
 Local Inbucket records actual receipt. The authenticated HTTPS SMTP mode requires runtime credentials and a verified sender as documented in ARCHITECTURE.md. Controlled staging inbox receipt, confirmation and acceptance remain pending until staging is available.
 
 The phone and desktop Playwright cases passed with actual local inbox deliveries, wrong-account denial, matching-account acceptance, duplicate request replay, SMTP 451 and 550, a timeout after DATA, cooldown, replacement while capacity was full, and suppression of revoked, replaced, expired and consumed invitations. TypeScript, targeted ESLint, 16 unit checks, SMTP configuration assertions and diff validation passed.
+
+## M13.1 Assigned visit email
+
+Migration 069 is applied locally. With visit dispatch enabled, TIM owners and coordinators can queue a normal visit link to an eligible assignee from schedule detail. The database resolves the verified recipient, and the shared restricted worker sends the minimal email. An assignee using another company is offered the existing guarded company switch. M13.2 covers delivery status, recovery and the release evidence.
+
+Four Playwright cases passed on phone and desktop, covering actual local Inbox dispatch, coordinator authorization, arbitrary recipient and technician denial, repeat operation deduplication, anonymous sign-in, forwarded-link denial, and a two-company switch with an offline draft restored afterward. The existing invitation recovery cases passed against the shared sender. TypeScript, targeted ESLint, 16 unit checks and diff validation passed.

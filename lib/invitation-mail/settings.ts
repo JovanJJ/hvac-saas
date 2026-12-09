@@ -35,3 +35,7 @@ export function invitationSmtpSettings(origin: string) {
     from: { name: local ? "Teren razvoj" : "Teren", address },
   };
 }
+
+export function visitDispatchEnabled(origin: string) {
+  return process.env.VISIT_DISPATCH_MAIL_ENABLED === "true" && Boolean(invitationMailMode(origin));
+}

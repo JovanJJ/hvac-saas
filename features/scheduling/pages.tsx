@@ -10,6 +10,7 @@ import { AuthLoading } from "@/features/auth/auth-screen";
 import { VisitList } from "@/features/operations/visit-list";
 import { visitStatusLabels } from "@/features/visits/model";
 import { scheduleSnapshot, scheduleDetail } from "./dal";
+import { VisitDispatchForm } from "./dispatch-form";
 import { ScheduleChangeForm } from "./form";
 import { ScheduleWeek } from "./week";
 import {
@@ -150,7 +151,7 @@ export async function ScheduleBoard({
   );
 }
 async function DetailContent({ id }: { id: string }) {
-  const { detail, staff } = await scheduleDetail(id);
+  const { detail, staff, dispatchRecipients } = await scheduleDetail(id);
   const date = (instant: string) =>
     new Date(instant).toLocaleString("sr-Latn-RS", {
       timeZone: detail.timeZone,
@@ -187,6 +188,9 @@ async function DetailContent({ id }: { id: string }) {
       <Link className="button secondary" href={`/visits/${id}/review`}>
         Otvori nalaze posete
       </Link>
+      {dispatchRecipients.length > 0 && (
+        <VisitDispatchForm visitId={id} operationId={randomUUID()} recipients={dispatchRecipients} />
+      )}
       {editable ? (
         <>
           <p>

@@ -14,7 +14,16 @@ export async function visitBundle(id: string, office = false) {
     p_organization_id: context.workspace.organization.id,
     p_visit_id: id,
   });
-  if (error?.code === "42501") notFound();
+  if (error?.code === "42501") {
+    if (!office) {
+      const { data: organizationId } = await client.rpc("assigned_dispatch_workspace", { p_visit_id: id });
+      const target = context.workspaces.find((row) => row.organization.id === organizationId);
+      if (target && organizationId !== context.workspace.organization.id) {
+        return { visit: null, assignedWorkspace: target.organization };
+      }
+    }
+    notFound();
+  }
   if (error) throw new Error("Poseta trenutno nije dostupna.");
   const visit = data as unknown as VisitBundle;
   visit.items = visit.items.map((i) => ({

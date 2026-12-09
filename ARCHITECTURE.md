@@ -170,3 +170,7 @@ Provision the sender login from a database administrator session. In `psql`, use
 For an HTTPS deployment, set `INVITATION_MAIL_MODE=smtp` and an explicit public HTTPS `APP_URL` in the app and worker. Share a runtime-only `INVITATION_MAIL_ENVELOPE_KEY` between those two processes. Give the worker a dedicated `INVITATION_MAIL_DATABASE_URL`, `INVITATION_SMTP_HOST`, `INVITATION_SMTP_PORT`, `INVITATION_SMTP_USER`, `INVITATION_SMTP_PASSWORD` and a verified `INVITATION_SMTP_FROM` address. The SMTP transport requires encryption via implicit TLS on port 465 or STARTTLS on other ports. Keep the mode unset where sending should be disabled. Restart both processes after configuration. Supabase Auth mail uses its own settings.
 
 An SMTP acceptance is the relay's answer. Before release, separately confirm receipt in a controlled staging inbox, follow the link, confirm the matching account and accept the invitation. Local recovery tests use only loopback relays. Staging inbox delivery still requires a staging origin and authorized recipient.
+
+### M13.1 Visit dispatch
+
+Set `VISIT_DISPATCH_MAIL_ENABLED=true` in the app and the existing `worker:invitations` process to enable optional TIM dispatch on that deployment. It shares the M12 relay and inbox configuration. The visit-dispatch queue has no invitation token or secret link. Leave the flag unset on deployments that do not use it.

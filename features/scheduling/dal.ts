@@ -1,4 +1,6 @@
 import "server-only";
+import { appOrigin } from "@/lib/supabase/config";
+import { visitDispatchEnabled } from "@/lib/invitation-mail/settings";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireWorkspace } from "@/features/workspaces/dal";
@@ -45,8 +47,14 @@ export async function scheduleDetail(id: string) {
   });
   if (error?.code === "42501") notFound();
   if (error) throw new Error("Detalji rasporeda nisu dostupni.");
-  return {
-    detail: data as unknown as ScheduleDetail,
-    staff: await ownerRoster(context.workspace.organization.id),
-  };
+  const [staff, dispatch] = await Promise.all([
+    ownerRoster(context.workspace.organization.id),
+    visitDispatchEnabled(appOrigin())
+      ? client.rpc("visit_dispatch_recipients", {
+          p_organization_id: context.workspace.organization.id,
+          p_visit_id: id,
+        })
+      : null,
+  ]);
+  return { detail: data as unknown as ScheduleDetail, staff, dispatchRecipients: dispatch?.data ?? [] };
 }

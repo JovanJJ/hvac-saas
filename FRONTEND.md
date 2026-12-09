@@ -334,3 +334,7 @@ When local invitation mail is enabled, the TIM owner can choose **Pošalji imejl
 ### M12.2 invitation recovery
 
 **Tim i pozivi** distinguishes mail delivery from invitation acceptance. Use **Osveži statuse poziva** to reload provider state. For unknown delivery, check the recipient's inbox before sending a replacement. **Ponovo pozovi** creates a fresh link to copy and **Zameni i pošalji imejlom** creates and queues a new link for the recorded recipient. A replacement revokes the previous pending link. Copy the new link while it is visible.
+
+### M13.1 Assigned visit email
+
+When dispatch is enabled, a TIM owner or coordinator can select one eligible assignee on **Raspored posete** and choose **Pošalji link za posetu**. The acknowledgement confirms queuing. The email opens the existing authenticated visit. If the recipient has another firm active, the visit offers to open the assigned firm with the standard device-work confirmation. The email link grants no assignment or membership.
