@@ -146,7 +146,7 @@ function VisitDetails({
         </p>
       ) : (
         <a className="button" href={`/visits/${visit.id}`}>
-          Otvori unos uz vezu
+          {editable ? "Otvori unos uz vezu" : "Otvori posetu uz vezu"}
         </a>
       )}
     </>

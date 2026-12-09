@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireWorkspace } from "@/features/workspaces/dal";
+import { isSoloOwner, requireWorkspace } from "@/features/workspaces/dal";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 export type IssueState = { message?: string };
 export async function issueReport(
@@ -48,7 +48,8 @@ export async function issueReport(
     `/visits/${input.data.visitId}/preview`,
   ])
     revalidatePath(path);
-  redirect(`/office/reports/${data}`);
+  const delivery = await isSoloOwner(context.workspace) ? "#revision-delivery" : "";
+  redirect(`/office/reports/${data}${delivery}`);
 }
 
 export async function retryReport(

@@ -16,7 +16,7 @@ A Solo owner starts and performs a visit from **Danas**. The scheduler assigns t
 4. In Solo, use **Danas → Započni posetu** for immediate work or **Zakaži posetu** for a future appointment. Select the site, systems and local time. TIM dispatch also selects the assignees.
 5. The assigned technician opens **Danas**, opens the visit and records an outcome for every planned system, with work, findings, readings, parts, photos and any next action. Before going offline, download the visit and verify it is ready on that device.
 6. Review the visit summary, resolve validation errors and submit it to the office. Offline work must synchronize successfully before the office can receive it.
-7. In **Kancelarija**, inspect the submitted findings and customer preview, then issue the report. Wait for PDF preparation, open/download it and explicitly create a customer link.
+7. Solo owners can open **Pregledaj i izdaj izveštaj** from the submitted visit. TIM office staff open the visit from **Kancelarija**. Check the findings and customer preview, then explicitly issue the report. In **PDF i deljenje**, wait for the PDF to be ready before downloading it or creating a customer link.
 8. Send that link to the customer's site manager or representative. They can read/download the exact revision and optionally confirm receipt without a staff account.
 9. Use **Sledeće radnje** for quotes, repairs and return visits. Use **Potvrde i naplata** to track missing receipts and record an internal billing check. Recurring plans prepare future scheduled visits separately.
 

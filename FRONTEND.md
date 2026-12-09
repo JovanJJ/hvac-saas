@@ -314,3 +314,7 @@ On the account entry screen, present **Vodim svoj servis** and **Pridružujem se
 ## M10.1 Solo visit start
 
 The Solo owner lands on **Danas** and can use **Započni posetu** while connected. The form lists active locations with at least one active system. It suggests the current site-local minute and an end about one hour later. Both fields are editable. Selecting another site refreshes the defaults for that timezone. Empty registers link to the next required customer, site or system setup page. Successful submission opens the existing field form with the visit already **U toku**. Advance booking, return booking and the maintenance plan editor omit the assignee picker in Solo. TIM owners and coordinators keep **Kancelarija** as their default, and technicians keep **Danas**.
+
+## M10.2 Solo handoff and issuance
+
+Once an online submission succeeds, the Solo owner's visit offers **Pregledaj i izdaj izveštaj**. After offline submission reaches the server, **Otvori posetu uz vezu** returns to the authorized visit and its review action. A local draft or queued operation cannot show the review action. The owner checks findings, photos and the customer preview in the regular review and explicitly issues the revision. Issuance opens **PDF i deljenje**, where the render status and customer-link controls appear. TIM technicians keep the field-only handoff.

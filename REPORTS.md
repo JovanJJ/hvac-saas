@@ -124,3 +124,7 @@ Receipt input validation reuses `receiptSchema`, preserves entered values across
 ## Reading context in newly issued PDFs
 
 Migration 058 stamps new report snapshots with `readingContextVersion: 1`, including amendments. Renderer version 3 prints the operating mode only for measured readings. Unmeasured and inapplicable readings show their status alone. Snapshots without the marker continue using renderer versions 1 or 2, including queued retry jobs with existing manifests. Restart the report worker with the updated source after applying the migration.
+
+## Solo review and delivery
+
+A Solo owner can open review from the submitted visit and explicitly issue its immutable first revision. Issuing opens the PDF and sharing section. The worker archives the PDF before the owner can create a customer link. Offline work remains in the field flow until the server acknowledges the submission. The same owner can be the author of findings and photos, the submitter and the issuer. Each operation retains its existing attribution.

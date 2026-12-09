@@ -1,6 +1,6 @@
 import { OfficeSection, OfficeFacts, OfficeNavigation } from "@/components/ui/office-work";
 import { FieldSummary } from "@/features/field/presentation";
-import { requireWorkspace } from "@/features/workspaces/dal";
+import { isSoloOwner, requireWorkspace } from "@/features/workspaces/dal";
 import { OverviewError } from "@/features/office/overview-state";
 import { DraftBoundary } from "@/features/offline/draft-boundary";
 import Link from "next/link";
@@ -32,8 +32,11 @@ export async function VisitWorkspace({
   office?: boolean;
 }) {
   const { visit, context } = await visitBundle(id, office);
-  const source = await returnSource(context.workspace.organization.id, id);
-  const photos = await attachments(context.workspace.organization.id, id);
+  const [source, photos, soloReview] = await Promise.all([
+    returnSource(context.workspace.organization.id, id),
+    attachments(context.workspace.organization.id, id),
+    visit.status === "submitted" && isSoloOwner(context.workspace),
+  ]);
   const editable =
     visit.status === "scheduled" || visit.status === "in_progress";
   const issues: string[] = [];
@@ -59,6 +62,14 @@ export async function VisitWorkspace({
         · {visit.contact}
       </p>
       <p>Stanje: {visitStatusLabels[visit.status]}</p>
+      {!office && soloReview && (
+        <div className="card my-5 space-y-3">
+          <p>Predaja je potvrđena na serveru. Pregledajte nalaze i fotografije pre izdavanja izveštaja.</p>
+          <Link href={`/visits/${id}/review`} className="button primary">
+            Pregledaj i izdaj izveštaj
+          </Link>
+        </div>
+      )}
       {visit.planId && (
         <p>
           {context.workspace.role !== "technician" ? (
@@ -248,7 +259,7 @@ export async function VisitWorkspace({
       {context.workspace.role !== "technician" && visit.status === "issued" && (
         <RevisionLink visitId={id} />
       )}
-      {!office && context.workspace.role !== "technician" && (
+      {!office && !soloReview && context.workspace.role !== "technician" && (
         <Link href={`/visits/${id}/review`} className="button secondary">
           Otvori kancelarijski pregled
         </Link>
